@@ -1,8 +1,11 @@
 const assert = require("node:assert/strict");
+const path = require("node:path");
 const { afterEach, beforeEach, test } = require("node:test");
 const { createApp, getStartupDiagnostic, readConfig } = require("../server");
-const { assertFirebaseProject } = require("../config/firebase-admin");
-const { renderPasswordResetEmail } = require("../services/email-service");
+const { assertFirebaseProject, resolveServiceAccountPath } = require("../config/firebase-admin");
+const { createEmailService, renderPasswordResetEmail } = require("../services/email-service");
+const { cert, initializeApp, getApps } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
 
 const continueUrl = "http://localhost:5500/login.html";
 const allowedOrigins = new Set(["http://localhost:5500"]);
@@ -153,10 +156,43 @@ test("configuration reports missing environment variables clearly", () => {
   );
 });
 
+test("SMTP is optional and invalid SMTP config does not prevent server configuration", () => {
+  const config = readConfig({
+    FIREBASE_PROJECT_ID: "helpdesktcc10",
+    FRONTEND_URL: "http://localhost:5500",
+    CONTINUE_URL: "http://localhost:5500/login.html"
+  });
+  assert.equal(config.smtpConfigured, false);
+  assert.equal(config.supabaseConfigured, false);
+  assert.equal(createEmailService({}).getStatus(), "unconfigured");
+
+  const invalidSmtp = readConfig({
+    FIREBASE_PROJECT_ID: "helpdesktcc10",
+    FRONTEND_URL: "http://localhost:5500",
+    CONTINUE_URL: "http://localhost:5500/login.html",
+    SMTP_HOST: "smtp.example.com",
+    SMTP_USER: "sender@example.com",
+    SMTP_PASS: "not-logged",
+    EMAIL_FROM: "sender@example.com",
+    SMTP_PORT: "invalid"
+  });
+  assert.equal(invalidSmtp.smtpPortValid, false);
+  assert.equal(createEmailService({
+    host: invalidSmtp.smtpHost,
+    port: invalidSmtp.smtpPort,
+    user: invalidSmtp.smtpUser,
+    pass: invalidSmtp.smtpPass,
+    from: invalidSmtp.emailFrom,
+    initialStatus: "unavailable"
+  }).getStatus(), "unavailable");
+});
+
 test("Firebase service account is checked against the configured project", () => {
   const serviceAccount = {
     type: "service_account",
-    project_id: "helpdesktcc10"
+    project_id: "helpdesktcc10",
+    client_email: "firebase-admin@example.iam.gserviceaccount.com",
+    private_key: "-----BEGIN PRIVATE KEY-----\nvalid-key-material\n-----END PRIVATE KEY-----\n"
   };
   assert.equal(assertFirebaseProject(serviceAccount, "helpdesktcc10"), undefined);
   assert.throws(
@@ -167,6 +203,33 @@ test("Firebase service account is checked against the configured project", () =>
     () => assertFirebaseProject({ type: "service_account" }, "helpdesktcc10"),
     { code: "FIREBASE_SERVICE_ACCOUNT_INVALID" }
   );
+  assert.throws(
+    () => assertFirebaseProject({ ...serviceAccount, private_key: "not-a-pem" }, "helpdesktcc10"),
+    { code: "FIREBASE_SERVICE_ACCOUNT_KEY_INVALID" }
+  );
+  assert.throws(
+    () => assertFirebaseProject({ ...serviceAccount, client_email: "" }, "helpdesktcc10"),
+    { code: "FIREBASE_SERVICE_ACCOUNT_EMAIL_MISSING" }
+  );
+});
+
+test("relative Firebase service account paths do not depend on process.cwd()", () => {
+  const backendDirectory = path.resolve(__dirname, "..");
+  const expected = path.join(backendDirectory, "serviceAccountKey.json");
+
+  assert.equal(resolveServiceAccountPath("serviceAccountKey.json", backendDirectory), expected);
+  assert.equal(resolveServiceAccountPath("backend/serviceAccountKey.json", backendDirectory), expected);
+  assert.equal(
+    resolveServiceAccountPath(expected, backendDirectory),
+    expected
+  );
+});
+
+test("Firebase Admin v14 uses the modular app and auth credential APIs", () => {
+  assert.equal(typeof cert, "function");
+  assert.equal(typeof initializeApp, "function");
+  assert.equal(typeof getApps, "function");
+  assert.equal(typeof getAuth, "function");
 });
 
 test("startup diagnostics identify Gmail authentication without exposing SMTP secrets", () => {

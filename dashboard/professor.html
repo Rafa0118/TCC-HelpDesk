@@ -136,7 +136,8 @@
                   <div class="field full">
                     <label for="ticketPhoto">Foto da situação</label>
                     <div class="image-upload">
-                      <input id="ticketPhoto" name="photo" type="file" accept="image/*" />
+                      <input id="ticketPhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
+                      <small>JPEG, PNG ou WebP; máximo de 5 MB. A foto é armazenada em área privada.</small>
                       <div class="image-preview" id="ticketPhotoPreviewWrap">
                         <img id="ticketPhotoPreview" src="" alt="Pré-visualização da situação" />
                         <button class="image-remove-btn" id="removeTicketPhotoBtn" type="button">Remover</button>
@@ -265,6 +266,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
     <script src="../js/core/firebase.js"></script>
+    <script src="../js/core/photo-api.js"></script>
+    <script src="../js/components/photo-fullscreen.js"></script>
     <script src="../js/core/dark-mode.js"></script>
     <script src="../js/core/auth.js"></script>
     <script src="../js/core/toast.js"></script>

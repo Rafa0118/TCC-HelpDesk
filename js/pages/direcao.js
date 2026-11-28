@@ -30,6 +30,7 @@ const DirecaoPage = {
     UserMenu.init();
     Navigation.init();
     Navigation.initBottomNav();
+    PhotoFullscreenViewer.init();
     this.bindTicketReportModal();
 
     document.getElementById('notificationsBtn')?.addEventListener('click', () => {
@@ -112,7 +113,10 @@ const DirecaoPage = {
     const reportButton = hasReport
       ? `<button type="button" class="ticket-report-button" data-ticket-report="${this.escapeHtml(ticket.id)}">Ver relatório</button>`
       : '';
-    return `<div class="table-row ticket-row"><strong>${this.escapeHtml(ticket.id)} · ${this.escapeHtml(title)}</strong><span>${this.escapeHtml(details)}</span><b class="status ${this.ticketStatusClass(status)}">${this.escapeHtml(status)}</b>${reportButton}</div>`;
+    const photoButton = ticket.photoPath && ticket.dbId
+      ? `<button type="button" class="ticket-report-button" data-ticket-photo="${this.escapeHtml(ticket.dbId)}">Ver foto</button>`
+      : '';
+    return `<div class="table-row ticket-row"><strong>${this.escapeHtml(ticket.id)} · ${this.escapeHtml(title)}</strong><span>${this.escapeHtml(details)}</span><b class="status ${this.ticketStatusClass(status)}">${this.escapeHtml(status)}</b>${reportButton}${photoButton}</div>`;
   },
 
   bindTicketReportModal() {
@@ -129,6 +133,8 @@ const DirecaoPage = {
       document.getElementById(listId)?.addEventListener('click', (event) => {
         const button = event.target.closest('[data-ticket-report]');
         if (button) this.openTicketReport(button.dataset.ticketReport);
+        const photoButton = event.target.closest('[data-ticket-photo]');
+        if (photoButton) this.openTicketPhoto(photoButton.dataset.ticketPhoto);
       });
     });
   },
@@ -165,6 +171,36 @@ const DirecaoPage = {
     ).join('');
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
+  },
+
+  async openTicketPhoto(ticketId) {
+    const ticket = this.tickets.find((item) => String(item.dbId) === String(ticketId));
+    if (!ticket?.photoPath || !ticket.dbId) {
+      Toast.error('Este chamado não possui fotografia disponível.');
+      return;
+    }
+
+    try {
+      const { url } = await TicketPhotoApi.getSignedPhoto(ticket.dbId);
+      const overlay = document.getElementById('ticketReportOverlay');
+      const reportId = document.getElementById('ticketReportId');
+      const content = document.getElementById('ticketReportContent');
+      if (!overlay || !reportId || !content) {
+        throw new Error('Não foi possível exibir a fotografia.');
+      }
+      reportId.textContent = `${ticket.id || 'Chamado'} · ${ticket.title || ticket.tipoProblema || 'Chamado'}`;
+      content.innerHTML = `<figure class="ticket-report-photo"><img data-photo-fullscreen tabindex="0" alt="Fotografia anexada ao chamado" src="${this.escapeHtml(url)}"></figure>`;
+      content.querySelector('img')?.addEventListener('error', (event) => {
+        event.currentTarget.hidden = true;
+        const message = document.createElement('p');
+        message.textContent = 'O acesso temporário à fotografia expirou. Feche e solicite a imagem novamente.';
+        content.querySelector('figure')?.appendChild(message);
+      }, { once: true });
+      overlay.classList.add('open');
+      overlay.setAttribute('aria-hidden', 'false');
+    } catch (error) {
+      Toast.error(error.message || 'Não foi possível carregar a fotografia. Tente novamente.');
+    }
   },
 
   closeTicketReport() {

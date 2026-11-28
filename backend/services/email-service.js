@@ -19,7 +19,27 @@ function renderPasswordResetEmail(resetLink) {
   return template.replace("{{RESET_LINK}}", escapeHtml(resetLink));
 }
 
-function createEmailService({ host, port, user, pass, from }) {
+function createEmailService({ host, port, user, pass, from, initialStatus = "configured" }) {
+  const missingConfiguration = !host || !port || !user || !pass || !from;
+  if (missingConfiguration || initialStatus !== "configured") {
+    const status = initialStatus === "unavailable"
+      ? "unavailable"
+      : (missingConfiguration ? "unconfigured" : initialStatus);
+    return {
+      getStatus() {
+        return status;
+      },
+      async verify() {
+        return false;
+      },
+      async sendPasswordReset() {
+        const error = new Error("SMTP is not configured.");
+        error.code = "SMTP_UNCONFIGURED";
+        throw error;
+      }
+    };
+  }
+
   const transporter = nodemailer.createTransport({
     host,
     port,
@@ -27,9 +47,23 @@ function createEmailService({ host, port, user, pass, from }) {
     requireTLS: port === 587,
     auth: { user, pass }
   });
+  let status = "configured";
 
   return {
     transporter,
+    getStatus() {
+      return status;
+    },
+    async verify() {
+      try {
+        await transporter.verify();
+        status = "connected";
+        return true;
+      } catch (error) {
+        status = "unavailable";
+        throw error;
+      }
+    },
     async sendPasswordReset(email, resetLink) {
       const html = renderPasswordResetEmail(resetLink);
       const text = [
@@ -46,15 +80,21 @@ function createEmailService({ host, port, user, pass, from }) {
         "Equipe HelpDesk"
       ].join("\n");
 
-      await transporter.sendMail({
-        from,
-        to: email,
-        subject: "Redefinição de senha",
-        text,
-        html,
-        disableFileAccess: true,
-        disableUrlAccess: true
-      });
+      try {
+        await transporter.sendMail({
+          from,
+          to: email,
+          subject: "Redefinição de senha",
+          text,
+          html,
+          disableFileAccess: true,
+          disableUrlAccess: true
+        });
+        status = "connected";
+      } catch (error) {
+        status = "unavailable";
+        throw error;
+      }
     }
   };
 }

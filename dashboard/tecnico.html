@@ -323,7 +323,8 @@
                 <p id="modalTicketDescription" class="problem-desc">Durante as aulas práticas, 6 computadores perdem conexão com a internet simultaneamente.</p>
               </div>
               <div class="problem-photo-wrap" id="modalTicketPhotoWrap" style="display: none;">
-                <img id="modalTicketPhoto" src="" alt="Anexo do chamado" class="problem-thumbnail">
+                <img id="modalTicketPhoto" src="" alt="Anexo do chamado" class="problem-thumbnail" data-photo-fullscreen tabindex="0" hidden>
+                <p id="modalTicketPhotoMessage" role="status">Carregando fotografia...</p>
               </div>
             </div>
           </div>
@@ -513,6 +514,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
     <script src="../js/core/firebase.js"></script>
+    <script src="../js/core/photo-api.js"></script>
+    <script src="../js/components/photo-fullscreen.js"></script>
     <script src="../js/core/dark-mode.js"></script>
     <script src="../js/core/auth.js"></script>
     <script src="../js/core/toast.js"></script>

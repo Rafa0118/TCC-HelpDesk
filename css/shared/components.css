@@ -501,3 +501,38 @@
   animation: fieldShake 0.4s var(--ease-smooth);
   border-color: rgba(239, 68, 68, 0.5) !important;
 }
+
+.photo-fullscreen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(8, 12, 24, 0.94);
+}
+
+.photo-fullscreen-overlay[hidden] { display: none; }
+
+.photo-fullscreen-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+[data-photo-fullscreen] { cursor: zoom-in; }
+[data-photo-fullscreen]:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+.photo-fullscreen-close {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  padding: 10px 16px;
+  color: #fff;
+  background: rgba(20, 25, 40, 0.8);
+  cursor: pointer;
+}
+
+.photo-fullscreen-close:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }

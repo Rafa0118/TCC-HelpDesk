@@ -52,6 +52,7 @@ const ProfessorPage = {
       .replace(/'/g, '&#39;');
   },
   currentFilter: 'Todos',
+  ticketPhotoPreviewUrl: null,
 
   getTickets() {
     try {
@@ -101,7 +102,10 @@ const ProfessorPage = {
     const filtered = this.currentFilter === 'Todos' ? tickets : tickets.filter(t => t.status === this.currentFilter);
     tbody.innerHTML = filtered.map(ticket => {
       const cls = this.statusClassMap[ticket.status] || 'waiting';
-      return '<tr><td>' + this.escapeHtml(ticket.id) + '</td><td>' + this.escapeHtml(ticket.title) + '</td><td>' + this.escapeHtml(ticket.room) + '</td><td>' + this.escapeHtml(ticket.date) + '</td><td>' + (ticket.locationDetails ? this.escapeHtml(ticket.locationDetails) : '<span class="text-muted">Não informado</span>') + '</td><td><span class="status ' + cls + '">' + this.escapeHtml(ticket.status) + '</span></td><td><div class="ticket-actions"><button class="cancel-ticket-btn" type="button" data-ticket-id="' + this.escapeHtml(ticket.id) + '">Cancelar</button></div></td></tr>';
+      const photoButton = ticket.photoPath && ticket.dbId
+        ? '<button class="view-ticket-photo-btn" type="button" data-ticket-photo-id="' + this.escapeHtml(ticket.dbId) + '">Ver foto</button>'
+        : '';
+      return '<tr><td>' + this.escapeHtml(ticket.id) + '</td><td>' + this.escapeHtml(ticket.title) + '</td><td>' + this.escapeHtml(ticket.room) + '</td><td>' + this.escapeHtml(ticket.date) + '</td><td>' + (ticket.locationDetails ? this.escapeHtml(ticket.locationDetails) : '<span class="text-muted">Não informado</span>') + '</td><td><span class="status ' + cls + '">' + this.escapeHtml(ticket.status) + '</span></td><td><div class="ticket-actions">' + photoButton + '<button class="cancel-ticket-btn" type="button" data-ticket-id="' + this.escapeHtml(ticket.id) + '">Cancelar</button></div></td></tr>';
     }).join('');
 
     tbody.querySelectorAll('.cancel-ticket-btn').forEach(button => {
@@ -117,6 +121,16 @@ const ProfessorPage = {
           Toast.success('Chamado cancelado.');
         } catch (error) {
           Toast.error('Não foi possível cancelar o chamado.');
+        }
+      });
+    });
+    tbody.querySelectorAll('.view-ticket-photo-btn').forEach(button => {
+      button.addEventListener('click', async () => {
+        try {
+          const { url } = await TicketPhotoApi.getSignedPhoto(button.dataset.ticketPhotoId);
+          PhotoFullscreenViewer.openUrl(url, 'Fotografia anexada ao chamado', button);
+        } catch (error) {
+          Toast.error(error.message || 'Não foi possível carregar a fotografia. Tente novamente.');
         }
       });
     });
@@ -162,6 +176,7 @@ const ProfessorPage = {
     if (user.name) document.getElementById('userName').textContent = user.name;
     Sidebar.init(); UserMenu.init(); Navigation.init(); Navigation.initBottomNav();
     this.bindTicketModal(); this.bindProfileModal();
+    PhotoFullscreenViewer.init();
     this.loadProfileData(user);
     try {
       const resources = await FirebaseDB.listResources();
@@ -229,19 +244,17 @@ const ProfessorPage = {
         this.saveTicketDraft();
         return;
       }
-      if (!file.type.startsWith('image/')) {
-        Toast.error('Selecione uma imagem v\u00e1lida.');
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+        Toast.error('Selecione uma foto JPEG, PNG ou WebP de até 5 MB.');
         this.resetPhotoPreview();
         this.saveTicketDraft();
         return;
       }
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        photoPreview.src = e.target.result;
-        photoWrap?.classList.add('has-image');
-        this.saveTicketDraft();
-      };
-      reader.readAsDataURL(file);
+      if (this.ticketPhotoPreviewUrl) URL.revokeObjectURL(this.ticketPhotoPreviewUrl);
+      this.ticketPhotoPreviewUrl = URL.createObjectURL(file);
+      photoPreview.src = this.ticketPhotoPreviewUrl;
+      photoWrap?.classList.add('has-image');
+      this.saveTicketDraft();
     });
     document.getElementById('removeTicketPhotoBtn')?.addEventListener('click', () => {
       this.resetPhotoPreview();
@@ -266,17 +279,23 @@ const ProfessorPage = {
         status: 'Em espera', type: category,
         priority: '',
         locationDetails: f.location_details.value.trim(),
-        description, photo: photoPreview?.getAttribute('src') || ''
+      description
     };
       try {
-        const created = await FirebaseDB.createTicket(ticket, Auth.getCurrentUser());
-        this.saveTickets([created, ...this.getTickets()]);
+      const photoFile = photoInput?.files?.[0] || null;
+      const created = await FirebaseDB.createTicket(ticket, Auth.getCurrentUser(), photoFile);
+      const { photoUploadError, ...savedTicket } = created;
+      this.saveTickets([savedTicket, ...this.getTickets()]);
         this.renderTickets();
         this.clearTicketDraft();
         f.reset();
         this.resetPhotoPreview();
         this.closeTicketModal();
-        Toast.success('Chamado registrado com sucesso!');
+        if (photoUploadError) {
+          Toast.warning('Chamado registrado, mas a fotografia não foi salva: ' + photoUploadError);
+        } else {
+          Toast.success('Chamado registrado com sucesso!');
+        }
       } catch (error) {
         console.error('Erro ao registrar chamado no Firebase:', error);
         const reason = error.code === 'permission-denied'
@@ -320,7 +339,8 @@ const ProfessorPage = {
       category: form.category.value,
       locationDetails: form.location_details.value,
       description: form.description.value,
-      photo: document.getElementById('ticketPhotoPreview')?.getAttribute('src') || ''
+      photoSelected: Boolean(document.getElementById('ticketPhotoInput')?.files?.length ||
+        document.getElementById('ticketPhoto')?.files?.length)
     };
     const hasContent = Boolean(
       draft.title.trim() ||
@@ -328,7 +348,7 @@ const ProfessorPage = {
       draft.category !== 'Outros' ||
       draft.locationDetails.trim() ||
       draft.description.trim() ||
-      draft.photo
+      draft.photoSelected
     );
 
     try {
@@ -337,17 +357,11 @@ const ProfessorPage = {
         return;
       }
 
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(draft));
-      } catch (error) {
-        if (!draft.photo) throw error;
-        localStorage.setItem(storageKey, JSON.stringify({ ...draft, photo: '', photoOmitted: true }));
-        const note = document.getElementById('ticketDraftNote');
-        if (note) note.textContent = 'Rascunho salvo sem a foto por falta de espaço. Selecione a imagem novamente ao retomar.';
-        return;
-      }
+      localStorage.setItem(storageKey, JSON.stringify(draft));
       const note = document.getElementById('ticketDraftNote');
-      if (note) note.textContent = 'O rascunho é salvo automaticamente neste dispositivo.';
+      if (note) note.textContent = draft.photoSelected
+        ? 'Rascunho salvo. Selecione novamente a fotografia ao retomar o chamado.'
+        : 'O rascunho é salvo automaticamente neste dispositivo.';
     } catch (error) {
       console.error('Não foi possível salvar o rascunho do chamado:', error);
       const note = document.getElementById('ticketDraftNote');
@@ -372,15 +386,9 @@ const ProfessorPage = {
       form.location_details.value = typeof draft.locationDetails === 'string' ? draft.locationDetails : '';
       form.description.value = typeof draft.description === 'string' ? draft.description : '';
 
-      const photoPreview = document.getElementById('ticketPhotoPreview');
-      const photoWrap = document.getElementById('ticketPhotoPreviewWrap');
-      if (typeof draft.photo === 'string' && draft.photo.startsWith('data:image/')) {
-        photoPreview.src = draft.photo;
-        photoWrap?.classList.add('has-image');
-      }
-      if (draft.photoOmitted) {
+      if (draft.photoSelected || draft.photo || draft.photoOmitted) {
         const note = document.getElementById('ticketDraftNote');
-        if (note) note.textContent = 'Rascunho salvo sem a foto por falta de espaço. Selecione a imagem novamente ao retomar.';
+        if (note) note.textContent = 'Selecione novamente a fotografia ao retomar o chamado.';
       }
     } catch (error) {
       console.error('Não foi possível recuperar o rascunho do chamado:', error);
@@ -405,6 +413,8 @@ const ProfessorPage = {
     const p = document.getElementById('ticketPhotoPreview');
     const w = document.getElementById('ticketPhotoPreviewWrap');
     const i = document.getElementById('ticketPhotoInput') || document.getElementById('ticketPhoto');
+    if (this.ticketPhotoPreviewUrl) URL.revokeObjectURL(this.ticketPhotoPreviewUrl);
+    this.ticketPhotoPreviewUrl = null;
     if (p) p.src = ''; w?.classList.remove('has-image'); if (i) i.value = '';
   },
 

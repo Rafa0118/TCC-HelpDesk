@@ -427,6 +427,7 @@ const TecnicoPage = {
     UserMenu.init();
     Navigation.init();
     Navigation.initBottomNav();
+    PhotoFullscreenViewer.init();
 
     // Bottom nav CTA: atender primeiro chamado pendente
     document.addEventListener('bottomNavNewTicket', () => {
@@ -1047,10 +1048,37 @@ const TecnicoPage = {
 
     const photoWrap = document.getElementById('modalTicketPhotoWrap');
     const photoImg = document.getElementById('modalTicketPhoto');
-    if (ticket.photo && photoWrap && photoImg) {
-      photoImg.src = ticket.photo;
+    const photoMessage = document.getElementById('modalTicketPhotoMessage');
+    if (ticket.photoPath && ticket.dbId && photoWrap && photoImg) {
+      photoImg.hidden = true;
+      photoImg.removeAttribute('src');
+      if (photoMessage) photoMessage.textContent = 'Carregando fotografia...';
       photoWrap.style.display = 'block';
+      TicketPhotoApi.getSignedPhoto(ticket.dbId).then((result) => {
+        if (this.activeEditingTicketId !== ticket.id) return;
+        photoImg.src = result.url;
+        photoImg.hidden = false;
+        if (photoMessage) photoMessage.hidden = true;
+      }).catch((error) => {
+        if (this.activeEditingTicketId !== ticket.id) return;
+        photoImg.removeAttribute('src');
+        photoImg.hidden = true;
+        if (photoMessage) {
+          photoMessage.hidden = false;
+          photoMessage.textContent = error.message || 'Não foi possível carregar a fotografia. Reabra o chamado para tentar novamente.';
+        }
+      });
+      photoImg.onerror = () => {
+        photoImg.removeAttribute('src');
+        photoImg.hidden = true;
+        if (photoMessage) {
+          photoMessage.hidden = false;
+          photoMessage.textContent = 'O acesso temporário à fotografia expirou. Reabra o chamado para tentar novamente.';
+        }
+      };
     } else if (photoWrap) {
+      photoImg?.removeAttribute('src');
+      if (photoMessage) photoMessage.textContent = 'Este chamado não possui fotografia anexada.';
       photoWrap.style.display = 'none';
     }
 

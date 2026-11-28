@@ -4,7 +4,9 @@ const cors = require("cors");
 const express = require("express");
 const { initializeFirebaseAdmin } = require("./config/firebase-admin");
 const { createPasswordResetRouter } = require("./routes/password-reset");
+const { createTicketPhotoRouter } = require("./routes/ticket-photos");
 const { createEmailService } = require("./services/email-service");
+const { checkSupabaseStorage, createSupabaseStorage } = require("./services/supabase-storage");
 
 dotenv.config({ path: path.join(__dirname, ".env") });
 
@@ -12,10 +14,6 @@ function readConfig(env = process.env) {
   const required = [
     "FRONTEND_URL",
     "CONTINUE_URL",
-    "SMTP_HOST",
-    "SMTP_USER",
-    "SMTP_PASS",
-    "EMAIL_FROM",
     "FIREBASE_PROJECT_ID"
   ];
   const missing = required.filter((key) => !env[key]);
@@ -24,7 +22,11 @@ function readConfig(env = process.env) {
   }
 
   const port = Number(env.PORT || 3000);
+  const smtpValues = [env.SMTP_HOST, env.SMTP_USER, env.SMTP_PASS, env.EMAIL_FROM];
+  const smtpConfigured = smtpValues.every(Boolean);
+  const smtpPartiallyConfigured = smtpValues.some(Boolean) && !smtpConfigured;
   const smtpPort = Number(env.SMTP_PORT || 465);
+  const smtpPortValid = Number.isInteger(smtpPort) && [465, 587].includes(smtpPort);
   let frontendUrl;
   let continueUrl;
   try {
@@ -36,9 +38,6 @@ function readConfig(env = process.env) {
 
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error("PORT must be a valid TCP port.");
-  }
-  if (!Number.isInteger(smtpPort) || ![465, 587].includes(smtpPort)) {
-    throw new Error("SMTP_PORT must be 465 or 587.");
   }
   if (!["http:", "https:"].includes(frontendUrl.protocol) ||
       !["http:", "https:"].includes(continueUrl.protocol)) {
@@ -66,16 +65,40 @@ function readConfig(env = process.env) {
     frontendUrl.origin,
     ...parsedOrigins
   ]);
+  const supabaseUrl = env.SUPABASE_URL || "";
+  const supabaseSecretKey = env.SUPABASE_SECRET_KEY || "";
+  const supabaseBucket = env.SUPABASE_BUCKET || "chamados";
+  const supabaseConfigured = Boolean(supabaseUrl && supabaseSecretKey);
+  const supabasePartiallyConfigured = Boolean(supabaseUrl || supabaseSecretKey) && !supabaseConfigured;
+  let supabaseUrlValid = false;
+  if (supabaseConfigured) {
+    try {
+      const parsed = new URL(supabaseUrl);
+      supabaseUrlValid = ["https:", "http:"].includes(parsed.protocol) &&
+        (parsed.protocol === "https:" || ["localhost", "127.0.0.1"].includes(parsed.hostname));
+    } catch {
+      supabaseUrlValid = false;
+    }
+  }
   return {
     port,
     smtpPort,
+    smtpConfigured,
+    smtpPartiallyConfigured,
+    smtpPortValid,
     smtpHost: env.SMTP_HOST,
     smtpUser: env.SMTP_USER,
     smtpPass: env.SMTP_PASS,
     emailFrom: env.EMAIL_FROM,
     firebaseProjectId: env.FIREBASE_PROJECT_ID,
     continueUrl: continueUrl.href,
-    allowedOrigins
+    allowedOrigins,
+    supabaseUrl,
+    supabaseSecretKey,
+    supabaseBucket,
+    supabaseConfigured,
+    supabasePartiallyConfigured,
+    supabaseUrlValid
   };
 }
 
@@ -92,6 +115,13 @@ function getStartupDiagnostic(stage, error) {
   }
 
   if (stage === "firebase-credentials") {
+    if (code === "FIREBASE_SERVICE_ACCOUNT_NOT_FOUND") {
+      return {
+        stage,
+        code,
+        message: "Arquivo de credenciais Firebase não encontrado. Coloque serviceAccountKey.json em backend/ ou configure FIREBASE_SERVICE_ACCOUNT_PATH com um caminho absoluto ou relativo ao projeto/backend."
+      };
+    }
     if (code === "ENOENT") {
       return {
         stage,
@@ -103,6 +133,27 @@ function getStartupDiagnostic(stage, error) {
       return {
         stage,
         message: "O arquivo de credenciais do Firebase não contém JSON válido."
+      };
+    }
+    if (code === "FIREBASE_SERVICE_ACCOUNT_JSON_INVALID") {
+      return {
+        stage,
+        code,
+        message: "O arquivo de credenciais do Firebase não contém JSON válido."
+      };
+    }
+    if (code === "FIREBASE_SERVICE_ACCOUNT_EMAIL_MISSING") {
+      return {
+        stage,
+        code,
+        message: "O arquivo de credenciais do Firebase não contém client_email. Baixe novamente a chave de conta de serviço correta."
+      };
+    }
+    if (code === "FIREBASE_SERVICE_ACCOUNT_KEY_INVALID") {
+      return {
+        stage,
+        code,
+        message: "O arquivo de credenciais do Firebase não contém uma private_key PEM válida. Baixe novamente a chave de conta de serviço correta."
       };
     }
     if (code === "FIREBASE_PROJECT_MISMATCH") {
@@ -193,7 +244,18 @@ function getStartupDiagnostic(stage, error) {
   };
 }
 
-function createApp({ auth, emailService, continueUrl, allowedOrigins, logger = console }) {
+function createApp({
+  auth,
+  db,
+  emailService,
+  storage,
+  bucket = "chamados",
+  continueUrl,
+  allowedOrigins,
+  firebaseStatus = "available",
+  supabaseStatus = "unconfigured",
+  logger = console
+}) {
   const app = express();
   app.disable("x-powered-by");
   if (process.env.K_SERVICE) {
@@ -209,11 +271,47 @@ function createApp({ auth, emailService, continueUrl, allowedOrigins, logger = c
       callback(new Error("Origin is not allowed."));
     },
     methods: ["GET", "POST", "OPTIONS"],
-    allowedHeaders: ["Content-Type"]
+    allowedHeaders: ["Authorization", "Content-Type"]
   }));
   app.use(express.json({ limit: "10kb" }));
   app.get("/healthz", (_request, response) => response.json({ status: "ok" }));
+  app.get("/api/health", async (_request, response) => {
+    let currentSupabaseStatus = supabaseStatus;
+    if (storage && currentSupabaseStatus !== "unconfigured") {
+      try {
+        await checkSupabaseStorage(storage, bucket);
+        currentSupabaseStatus = "available";
+      } catch (error) {
+        currentSupabaseStatus = "unavailable";
+        const code = typeof error?.code === "string" && /^[A-Z0-9_/-]{1,48}$/i.test(error.code)
+          ? error.code
+          : "storage_error";
+        logger.warn("[health] Supabase Storage check failed", { code });
+      }
+    }
+    const services = {
+      firebase: firebaseStatus,
+      smtp: emailService?.getStatus?.() || "unconfigured",
+      supabase: currentSupabaseStatus
+    };
+    const status = services.firebase === "available" &&
+      services.supabase === "available" &&
+      services.smtp === "connected"
+      ? "healthy"
+      : "degraded";
+    response.json({ status, service: "ihelpy-backend", services });
+  });
   app.use("/api", createPasswordResetRouter({ auth, emailService, continueUrl, logger }));
+  if (auth && db && storage) {
+    app.use("/api/storage", createTicketPhotoRouter({ auth, db, storage, bucket, logger }));
+  } else {
+    app.use("/api/storage", (_request, response) => {
+      response.status(503).json({
+        error: "storage_unavailable",
+        message: "O serviço de fotografias não está configurado."
+      });
+    });
+  }
   app.use((_request, response) => {
     response.status(404).json({ error: "not_found", message: "Rota não encontrada." });
   });
@@ -247,30 +345,62 @@ async function start() {
     stage = "firebase-connectivity";
     await auth.listUsers(1);
 
-    stage = "smtp-configuration";
     const emailService = createEmailService({
       host: config.smtpHost,
       port: config.smtpPort,
       user: config.smtpUser,
       pass: config.smtpPass,
-      from: config.emailFrom
+      from: config.emailFrom,
+      initialStatus: config.smtpConfigured && config.smtpPortValid
+        ? "configured"
+        : (config.smtpPartiallyConfigured || (config.smtpConfigured && !config.smtpPortValid) ? "unavailable" : "unconfigured")
     });
 
-    stage = "smtp-connectivity";
-    await emailService.transporter.verify();
+    let storage = null;
+    let supabaseStatus = config.supabaseConfigured
+      ? (config.supabaseUrlValid ? "configured" : "unavailable")
+      : (config.supabasePartiallyConfigured ? "unavailable" : "unconfigured");
+    if (config.supabaseConfigured && config.supabaseUrlValid) {
+      try {
+        storage = createSupabaseStorage({
+          url: config.supabaseUrl,
+          secretKey: config.supabaseSecretKey
+        });
+      } catch (error) {
+        supabaseStatus = "unavailable";
+        console.error("[startup] Supabase Storage client initialization failed", {
+          code: error.code || "storage_error"
+        });
+      }
+    }
+
+    const { getFirestore } = require("firebase-admin/firestore");
+    const db = getFirestore();
 
     const app = createApp({
       auth,
+      db,
       emailService,
+      storage,
+      bucket: config.supabaseBucket,
       continueUrl: config.continueUrl,
-      allowedOrigins: config.allowedOrigins
+      allowedOrigins: config.allowedOrigins,
+      supabaseStatus
     });
 
     stage = "listen";
-    return await new Promise((resolve, reject) => {
+    const server = await new Promise((resolve, reject) => {
       const server = app.listen(config.port, () => resolve(server));
       server.once("error", reject);
     });
+    if (emailService.getStatus() === "configured") {
+      emailService.verify().catch((error) => {
+        console.warn("[startup] SMTP verification failed", {
+          code: error.code || "smtp_error"
+        });
+      });
+    }
+    return server;
   } catch (error) {
     const diagnostic = getStartupDiagnostic(stage, error);
     const startupError = new Error(diagnostic.message);

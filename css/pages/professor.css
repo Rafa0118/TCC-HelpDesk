@@ -655,6 +655,24 @@ tbody tr:hover {
         transition: transform 0.2s ease, box-shadow 0.2s ease;
       }
 
+.view-ticket-photo-btn {
+        border: 1px solid var(--primary);
+        background: transparent;
+        color: var(--primary);
+        border-radius: 10px;
+        padding: 7px 10px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+.view-ticket-photo-btn:hover,
+.view-ticket-photo-btn:focus-visible {
+        background: var(--primary);
+        color: #fff;
+        outline: none;
+      }
+
 .cancel-ticket-btn:hover,
       .cancel-ticket-btn:focus-visible {
         transform: translateY(-1px);

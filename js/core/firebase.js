@@ -14,7 +14,6 @@ const FirebaseDB = (() => {
   const app = firebase.apps.find((item) => item.name === '[DEFAULT]') || firebase.initializeApp(config);
   const auth = app.auth();
   const db = app.firestore();
-  const storage = app.storage();
   const roles = { professor: 'PROFESSOR', tecnico: 'TECNICO', direcao: 'DIRECAO' };
   const roleLabels = { PROFESSOR: 'professor', TECNICO: 'tecnico', DIRECAO: 'direcao' };
   const statusToDb = { 'Em espera': 'PENDENTE', Aberto: 'PENDENTE', 'Em andamento': 'EM_ATENDIMENTO', 'Concluído': 'CONCLUIDO', Resolvido: 'CONCLUIDO', Cancelado: 'CANCELADO' };
@@ -92,7 +91,8 @@ const FirebaseDB = (() => {
       date: ticket.date,
       time: ticket.time || new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
       locationDetails: ticket.locationDetails || '',
-      photo: ticket.photo || '',
+      photoPath: ticket.photoPath || '',
+      photoBucket: ticket.photoBucket || '',
       resolutionCategory: ticket.resolutionCategory || '',
       resolutionSubcategory: ticket.resolutionSubcategory || '',
       resolutionDetails: ticket.resolutionDetails || '',
@@ -158,28 +158,37 @@ const FirebaseDB = (() => {
     });
   }
 
-  async function createTicket(ticket, user) {
+  async function createTicket(ticket, user, photoFile = null) {
     const reference = db.collection('chamados').doc();
     const id = '#' + reference.id.slice(0, 6).toUpperCase();
-    const photo = ticket.photo || '';
-    let photoUrl = photo;
-    let photoReference;
-    if (photo.startsWith('data:image/')) {
-      photoReference = storage.ref(`chamados/${user.uid}/${reference.id}/evidencia`);
-      await photoReference.putString(photo, 'data_url');
-      photoUrl = await photoReference.getDownloadURL();
-    }
-    try {
-      await reference.set(ticketToDocument({ ...ticket, id, photo: photoUrl }, user));
-    } catch (error) {
-      if (photoReference) await photoReference.delete().catch(() => {});
-      throw error;
+    await reference.set(ticketToDocument({
+      ...ticket,
+      id,
+      photoPath: '',
+      photoBucket: ''
+    }, user));
+
+    let uploadedPhoto = null;
+    let photoUploadError = '';
+    if (photoFile) {
+      if (!window.TicketPhotoApi) {
+        photoUploadError = 'O serviço de fotografias não foi carregado. Atualize a página e tente novamente.';
+      } else {
+        try {
+          uploadedPhoto = await window.TicketPhotoApi.upload(reference.id, photoFile);
+        } catch (error) {
+          photoUploadError = error.message || 'Não foi possível armazenar a fotografia.';
+        }
+      }
     }
     return {
       ...ticket,
       id,
       dbId: reference.id,
       requester: user.name,
+      photoPath: uploadedPhoto?.path || '',
+      photoBucket: uploadedPhoto?.bucket || '',
+      photoUploadError,
       priority: ticket.priority || 'Média'
     };
   }

@@ -143,6 +143,9 @@ h1, h2, h3, p { margin-top: 0; }
 
 .ticket-report-field p { margin: 0; color: var(--text); font-size: 0.78rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+.ticket-report-photo { margin: 0; text-align: center; }
+.ticket-report-photo img { max-width: 100%; max-height: 65vh; border-radius: 12px; object-fit: contain; }
+
 .reports-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
 
 .report-box { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: rgba(122,74,232,0.05); }
