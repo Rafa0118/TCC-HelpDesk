@@ -1,0 +1,42 @@
+.problem-thumbnail {
+  cursor: zoom-in;
+}
+
+.ticket-photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(3, 8, 24, 0.94);
+}
+
+.ticket-photo-lightbox[hidden] {
+  display: none;
+}
+
+.ticket-photo-lightbox-image {
+  max-width: min(96vw, 1600px);
+  max-height: 90vh;
+  object-fit: contain;
+}
+
+.ticket-photo-lightbox-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  padding: 10px 16px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ticket-photo-message {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}

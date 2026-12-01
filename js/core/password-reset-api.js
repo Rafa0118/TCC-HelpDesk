@@ -1,14 +1,5 @@
 window.PasswordResetAPI = (() => {
-  const localHosts = new Set(["localhost", "127.0.0.1"]);
   const genericMessage = "Se uma conta HelpDesk estiver associada a este e-mail, você receberá instruções para redefinir a senha.";
-
-  function getBaseUrl() {
-    if (typeof window.HELPDESK_API_BASE_URL === "string") {
-      return window.HELPDESK_API_BASE_URL.replace(/\/+$/, "");
-    }
-
-    return localHosts.has(window.location.hostname) ? "http://localhost:3000" : "";
-  }
 
   async function requestWithFirebase(email) {
     try {
@@ -36,41 +27,7 @@ window.PasswordResetAPI = (() => {
   }
 
   async function request(email) {
-    let response;
-    try {
-      response = await fetch(`${getBaseUrl()}/api/recuperar-senha`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email })
-      });
-    } catch {
-      return requestWithFirebase(email);
-    }
-
-    let result = {};
-    try {
-      result = await response.json();
-    } catch {
-      result = {};
-    }
-
-    if (!response.ok) {
-      if (response.status === 404 || response.status >= 500) {
-        return requestWithFirebase(email);
-      }
-      const error = new Error(result.error || "request_failed");
-      error.kind = "http";
-      error.status = response.status;
-      throw error;
-    }
-    if (typeof result.message !== "string" || !result.message.trim()) {
-      const error = new Error("invalid_response");
-      error.kind = "http";
-      error.status = 502;
-      throw error;
-    }
-
-    return result;
+    return requestWithFirebase(typeof email === "string" ? email.trim() : "");
   }
 
   function getErrorMessage(error) {

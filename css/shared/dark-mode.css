@@ -1,5 +1,5 @@
 /* ============================================
-   iHelpy - Dark Mode Overrides
+   HELPIUM - Dark Mode Overrides
    Loaded LAST to guarantee overrides win
    ============================================ */
 
@@ -12,7 +12,7 @@
 }
 
 [data-theme="dark"] .user-menu {
-  background: rgba(26, 21, 40, 0.97);
+  background: var(--surface);
 }
 
 [data-theme="dark"] .field input,
@@ -49,7 +49,7 @@
 }
 
 [data-theme="dark"] .data-table tbody tr:hover {
-  background: linear-gradient(90deg, rgba(155, 122, 255, 0.08) 0%, transparent 60%);
+  background: linear-gradient(90deg, rgba(14, 165, 255, 0.08) 0%, transparent 60%);
   box-shadow: inset 3px 0 0 var(--primary);
 }
 
@@ -60,15 +60,15 @@
 
 /* Mobile bottom nav bar */
 [data-theme="dark"] .sidebar {
-  background: rgba(27, 32, 52, 0.98);
+  background: var(--surface);
   border-color: var(--line);
 }
 
 [data-theme="dark"] .nav-item:hover,
 [data-theme="dark"] .nav-item:focus-visible,
 [data-theme="dark"] .nav-item.active {
-  background: rgba(155, 122, 255, 0.12);
-  border-color: rgba(155, 122, 255, 0.2);
+  background: rgba(14, 165, 255, 0.12);
+  border-color: rgba(14, 165, 255, 0.2);
   color: var(--primary-dark);
 }
 
@@ -82,7 +82,7 @@
 
 /* Toast */
 [data-theme="dark"] .toast {
-  background: #2a2440;
+  background: var(--tint);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
@@ -99,7 +99,7 @@
 
 [data-theme="dark"] .support-bar button {
   background: var(--primary-soft);
-  border-color: rgba(155, 122, 255, 0.2);
+  border-color: rgba(14, 165, 255, 0.2);
   color: var(--primary-dark);
 }
 
@@ -154,13 +154,13 @@
 }
 
 [data-theme="dark"] .filter-tab.active {
-  background: var(--primary);
+  background: var(--indigo);
   color: #ffffff;
 }
 
 [data-theme="dark"] .resolution-preview-card {
-  background: rgba(155, 122, 255, 0.07);
-  border-color: rgba(155, 122, 255, 0.25);
+  background: rgba(14, 165, 255, 0.07);
+  border-color: rgba(14, 165, 255, 0.25);
 }
 
 [data-theme="dark"] .resolution-text-snippet {
@@ -169,21 +169,21 @@
 }
 
 [data-theme="dark"] .funnel-container {
-  background: linear-gradient(180deg, rgba(155, 122, 255, 0.08) 0%, rgba(155, 122, 255, 0.02) 100%);
-  border-color: rgba(155, 122, 255, 0.25);
+  background: linear-gradient(180deg, rgba(14, 165, 255, 0.08) 0%, rgba(14, 165, 255, 0.02) 100%);
+  border-color: rgba(14, 165, 255, 0.25);
 }
 
 /* Scrollbar (WebKit) */
 [data-theme="dark"] ::-webkit-scrollbar-thumb {
-  background: rgba(155, 122, 255, 0.25);
+  background: rgba(14, 165, 255, 0.25);
   border-radius: 8px;
 }
 [data-theme="dark"] ::-webkit-scrollbar-track {
-  background: rgba(200, 190, 230, 0.05);
+  background: rgba(168, 220, 255, 0.05);
 }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(122, 74, 232, 0.18);
+  background: rgba(22, 118, 210, 0.18);
   border-radius: 8px;
 }
 ::-webkit-scrollbar-track {
@@ -192,32 +192,32 @@
 
 /* FAB (dark mode) */
 [data-theme="dark"] .fab--ticket {
-  background: linear-gradient(135deg, #9b7aff 0%, #5d2ad1 100%);
-  box-shadow: 0 6px 20px rgba(155, 122, 255, 0.4);
+  background: var(--brand);
+  box-shadow: 0 6px 20px rgba(14, 165, 255, 0.4);
 }
 
 /* Dark mode table row hover (shared .table-row) */
 [data-theme="dark"] .table-row:hover {
-  background: rgba(155, 122, 255, 0.1);
+  background: rgba(14, 165, 255, 0.1);
 }
 
 /* Dark mode filter tab (professor page) */
 [data-theme="dark"] .filter-tab {
   background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(155, 122, 255, 0.15);
+  border-color: rgba(14, 165, 255, 0.15);
   color: var(--muted);
 }
 
 [data-theme="dark"] .filter-tab.active {
   background: var(--primary-soft);
-  border-color: rgba(155, 122, 255, 0.3);
+  border-color: rgba(14, 165, 255, 0.3);
   color: var(--primary-dark);
 }
 
 /* Dark mode bell dot border matches dark panels */
 [data-theme="dark"] .header-action .notification-dot,
 [data-theme="dark"] .bell .notification-dot {
-  border-color: #1a1528;
+  border-color: var(--surface);
 }
 
 /* Dark mode toast success check color stays bright */
@@ -226,11 +226,11 @@
 /* Professor tickets table in dark mode */
 [data-theme="dark"] .tickets-card th,
 [data-theme="dark"] .tickets-card td {
-  border-bottom-color: rgba(200, 190, 230, 0.12);
+  border-bottom-color: rgba(168, 220, 255, 0.12);
 }
 
 [data-theme="dark"] .tickets-card tbody tr:hover {
-  background: linear-gradient(90deg, rgba(155, 122, 255, 0.09) 0%, rgba(155, 122, 255, 0.02) 70%);
+  background: linear-gradient(90deg, rgba(14, 165, 255, 0.09) 0%, rgba(14, 165, 255, 0.02) 70%);
 }
 
 /* Dark mode cancel ticket button */
@@ -256,13 +256,13 @@
 
 /* Dark mode primary-btn shadow subtle */
 [data-theme="dark"] .primary-btn {
-  box-shadow: 0 12px 20px rgba(155, 122, 255, 0.18);
+  box-shadow: 0 12px 20px rgba(14, 165, 255, 0.18);
 }
 
 /* Refinement layer theme adjustments */
 [data-theme="dark"] .hero-box {
-  background: linear-gradient(118deg, #34306f 0%, #413a82 56%, #514995 100%);
-  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.22);
+  background: linear-gradient(110deg, #030a2e 0%, #0a1560 60%, #1b2bc9 100%);
+  box-shadow: none;
 }
 
 [data-theme="dark"] .content-card,
@@ -283,7 +283,7 @@
 }
 
 [data-theme="dark"] .sidebar {
-  background: rgba(27, 32, 52, 0.76);
+  background: var(--surface);
 }
 
 [data-theme="dark"] .bottom-nav-item.active {
@@ -295,7 +295,7 @@
 [data-theme="dark"] .bottom-nav-cta.active,
 [data-theme="dark"] .bottom-nav-cta:hover,
 [data-theme="dark"] .fab--ticket {
-  background: linear-gradient(135deg, #7569e5, #5147bc);
+  background: var(--brand);
   color: #fff;
 }
 
@@ -352,4 +352,13 @@
 
 [data-theme="dark"] .data-table thead th {
   color: var(--muted);
+}
+/* Chips/filtros ativos: índigo com texto branco (AA) em vez de azul elétrico claro */
+[data-theme="dark"] .filter-tab.active,
+[data-theme="dark"] .quick-filter.active,
+[data-theme="dark"] .report-period-btn.active,
+[data-theme="dark"] .chart-view-btn.active {
+  background: var(--indigo);
+  border-color: var(--indigo);
+  color: #fff;
 }

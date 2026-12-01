@@ -4,9 +4,13 @@ const TicketPhotoApi = (() => {
 
   function getBaseUrl() {
     const configured = window.HELPDESK_API_BASE_URL;
-    return (typeof configured === "string" && configured.trim()
-      ? configured
-      : "http://localhost:3000").replace(/\/+$/, "");
+    if (typeof configured === "string" && configured.trim()) {
+      return configured.replace(/\/+$/, "");
+    }
+    if (["localhost", "127.0.0.1", ""].includes(window.location.hostname)) {
+      return "http://localhost:3000";
+    }
+    return window.location.origin;
   }
 
   async function request(path, options = {}) {

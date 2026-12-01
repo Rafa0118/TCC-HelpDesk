@@ -7,6 +7,8 @@ const { execSync } = require('child_process');
 const PUBLIC_PAGES = [
   'index.html',
   'login.html',
+  'landing-page.html',
+  'cadastro.html',
   'recuperar-senha.html',
   'home.html',
   'direcao.html',
@@ -18,16 +20,14 @@ const PUBLIC_PAGES = [
 const LEGACY_REDIRECTS = {
   'direcao.html': 'dashboard/direcao.html',
   'professor.html': 'dashboard/professor.html',
-  'professor-perfil.html': 'dashboard/professor-perfil.html',
+  'professor-perfil.html': 'dashboard/professor.html#perfil',
   'tecnico.html': 'dashboard/tecnico.html',
-  'tecnico-perfil.html': 'dashboard/tecnico-perfil.html'
+  'tecnico-perfil.html': 'dashboard/tecnico.html#perfil'
 };
 const DASHBOARD_PAGES = [
   'dashboard/direcao.html',
   'dashboard/professor.html',
-  'dashboard/professor-perfil.html',
-  'dashboard/tecnico.html',
-  'dashboard/tecnico-perfil.html'
+  'dashboard/tecnico.html'
 ];
 let pass = 0, fail = 0;
 const failures = [];
@@ -134,10 +134,12 @@ server((srv) => {
     [...PUBLIC_PAGES, ...DASHBOARD_PAGES].forEach(page => {
       const html = fs.readFileSync(page, 'utf8');
       if (LEGACY_REDIRECTS[page]) {
-        const redirect = html.match(/window\.location\.replace\("([^"]+)"/);
+        const redirect = html.match(/window\.location\.replace\((['"])(.*?)\1/);
         const expected = LEGACY_REDIRECTS[page];
-        if (!redirect || redirect[1] !== expected) bad(`${page} → ${expected} (redirect missing)`);
-        else if (!fs.existsSync(expected)) bad(`${page} → ${expected} (file not found)`);
+        const redirectTarget = redirect && redirect[2].split('#')[0];
+        const expectedTarget = expected.split('#')[0];
+        if (!redirect || redirectTarget !== expectedTarget) bad(`${page} → ${expected} (redirect missing)`);
+        else if (!fs.existsSync(expectedTarget)) bad(`${page} → ${expected} (file not found)`);
         else ok(`${page} → ${expected}`);
         return;
       }
@@ -176,9 +178,6 @@ server((srv) => {
     console.log('\n===== 5. Public page checks =====');
     PUBLIC_PAGES.forEach(page => {
       const html = fs.readFileSync(page, 'utf8');
-      if (page === 'index.html' && !/window\.location\.replace\(['"]login\.html['"]\)/.test(html)) {
-        bad('index.html: must redirect to login.html');
-      }
       const links = [...html.matchAll(/href="([^"]+)"/g)].map(m => m[1]).filter(p => !/^(https?:|mailto:|tel:|javascript:|#)/i.test(p));
       const scripts = [...html.matchAll(/src="([^"]+)"/g)].map(m => m[1]).filter(p => !/^(https?:|\/\/)/i.test(p));
       [...links, ...scripts].forEach(res => {
@@ -191,11 +190,26 @@ server((srv) => {
         }
       });
     });
-    if (fs.existsSync('cadastro.html')) bad('cadastro.html: self-service registration page must be removed');
-    else ok('cadastro.html removed');
+    const registrationHtml = fs.readFileSync('cadastro.html', 'utf8');
+    if (/<form\b|createUserWithEmailAndPassword/.test(registrationHtml)) {
+      bad('cadastro.html: account creation must remain direction-managed');
+    } else {
+      ok('cadastro.html: explains direction-managed account provisioning');
+    }
     const loginHtml = fs.readFileSync('login.html', 'utf8');
     if (/cadastro\.html|Criar conta|Criar uma conta/.test(loginHtml)) bad('login.html: contains registration links');
     else ok('login.html: no registration links');
+    if (/href="recuperar-senha\.html"[^>]*>Esqueceu sua senha\?<\/a>/.test(loginHtml)) {
+      ok('login.html: password recovery link is available');
+    } else {
+      bad('login.html: password recovery link is missing');
+    }
+    const directionSource = fs.readFileSync('js/pages/direcao.js', 'utf8');
+    if (/reset-password-btn/.test(directionSource) && /FirebaseDB\.sendManagedUserPasswordReset/.test(directionSource)) {
+      ok('direction panel: administrative password reset action is connected');
+    } else {
+      bad('direction panel: administrative password reset action is missing');
+    }
     const firebaseSource = fs.readFileSync('js/core/firebase.js', 'utf8');
     if (/function\s+register\s*\(|\bregister,/.test(firebaseSource)) bad('js/core/firebase.js: self-service registration API must be removed');
     else ok('js/core/firebase.js: no self-service registration API');

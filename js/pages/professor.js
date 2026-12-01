@@ -1,22 +1,27 @@
 /* ============================================
-   iHelpy - Professor Page Logic
+   HELPIUM - Professor Page Logic
    Ticket management, profile modal
    ============================================ */
 
 const ProfessorPage = {
-  STORAGE_KEY: 'helpium_professor_tickets',
-  DRAFT_STORAGE_KEY: 'helpium_ticket_draft',
-
-  defaultTickets: [
-    { id: '#25', title: 'Projetor n\u00e3o liga', room: 'Sala 12', date: '28/05/2025', status: 'Em andamento' },
-    { id: '#24', title: 'Computador lento', room: 'Sala 08', date: '27/05/2025', status: 'Em andamento' },
-    { id: '#23', title: 'Internet inst\u00e1vel', room: 'Sala 06', date: '26/05/2025', status: 'Conclu\u00eddo' },
-    { id: '#22', title: 'Impressora sem papel', room: 'Sala 01', date: '26/05/2025', status: 'Em espera' }
-  ],
-
   statusClassMap: {
     'Em espera': 'waiting', 'Em andamento': 'progress',
-    'Concluído': 'done', 'Cancelado': 'cancelled'
+    'Em análise': 'progress', 'Concluído': 'done', 'Cancelado': 'cancelled'
+  },
+
+  CATEGORY_MAP: {
+    'Rede': 'Rede e Conectividade',
+    'Infraestrutura': 'Infraestrutura e Elétrica',
+    'Acesso': 'Acesso e Contas',
+    'Acesso/Credencial': 'Acesso e Contas',
+    'Projetor/Audiovisual': 'Hardware',
+    'Impressora': 'Hardware',
+    'Sala de Aula': 'Hardware'
+  },
+
+  normalizeCategory(category) {
+    if (!category) return '';
+    return this.CATEGORY_MAP[category] || category;
   },
 
   getTicketPriority(ticket) {
@@ -32,7 +37,7 @@ const ProfessorPage = {
       Outros: 1
     };
     const priorityWeights = { Urgente: 4, Alta: 3, Média: 2, Baixa: 1 };
-    const category = ticket.type || ticket.category || 'Outros';
+    const category = this.normalizeCategory(ticket.type || ticket.category || 'Outros');
     const priority = ticket.priority || 'Média';
     const total = (categoryWeights[category] || 1) + (priorityWeights[priority] || 2);
 
@@ -52,85 +57,262 @@ const ProfessorPage = {
       .replace(/'/g, '&#39;');
   },
   currentFilter: 'Todos',
-  ticketPhotoPreviewUrl: null,
+  currentCategoryFilter: 'Todas',
+  searchQuery: '',
 
-  getTickets() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || 'null');
-      if (Array.isArray(saved)) return saved;
-    } catch { console.warn('Erro ao carregar chamados.'); }
-    return [];
+  filterTicketList(tickets) {
+    return tickets.filter((ticket) => {
+      if (this.currentFilter !== 'Todos' && ticket.status !== this.currentFilter) {
+        return false;
+      }
+      if (this.currentCategoryFilter !== 'Todas') {
+        const cat = this.normalizeCategory(ticket.category || ticket.type || '');
+        if (!cat.toLowerCase().includes(this.currentCategoryFilter.toLowerCase())) {
+          return false;
+        }
+      }
+      if (this.searchQuery) {
+        const q = this.searchQuery.toLowerCase();
+        const searchable = [
+          ticket.id, ticket.title, ticket.room, ticket.category, ticket.type,
+          ticket.description, ticket.technicianName, ticket.assignee
+        ].some(value => String(value || '').toLowerCase().includes(q));
+        if (!searchable) return false;
+      }
+      return true;
+    });
   },
 
-  RESOURCES_KEY: 'helpium_resources',
+  bindFiltersAndSearch() {
+    document.querySelectorAll('.filter-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.filter-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        this.currentFilter = tab.dataset.filter || 'Todos';
+        this.renderTickets();
+      });
+    });
+
+    const catSelect = document.getElementById('filterCategorySelect');
+    catSelect?.addEventListener('change', (e) => {
+      this.currentCategoryFilter = e.target.value;
+      this.renderTickets();
+    });
+
+    const searchInput = document.getElementById('ticketSearchInput');
+    searchInput?.addEventListener('input', (e) => {
+      this.searchQuery = e.target.value.trim();
+      this.renderTickets();
+    });
+  },
+
+  getTickets() {
+    const user = Auth.getCurrentUser();
+    const email = String(user?.email || '').trim().toLowerCase();
+    if (!email) return [];
+    return Tickets.getAll()
+      .filter(ticket => String(ticket.requesterEmail || '').trim().toLowerCase() === email)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  },
+
+
 
   async loadRooms() {
     const select = document.getElementById('ticketRoom');
     if (!select) return;
-    select.innerHTML = '<option value="" disabled selected>Carregando espaços...</option>';
     try {
       const resources = await FirebaseDB.listResources();
-      const rooms = [...new Set(resources.map((resource) => resource.name.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-      localStorage.setItem(this.RESOURCES_KEY, JSON.stringify(resources));
-      select.innerHTML = '<option value="" disabled selected>' +
-        (rooms.length ? 'Selecione um espaço...' : 'Nenhum espaço cadastrado pela direção') +
-        '</option>' + rooms.map((room) => '<option value="' + this.escapeHtml(room) + '">' + this.escapeHtml(room) + '</option>').join('');
+      const rooms = [...new Set(resources.map((resource) => resource.name).filter(Boolean))].sort();
+      select.innerHTML = '<option value="" disabled selected>Selecione um local...</option>' +
+        (rooms.length
+          ? rooms.map((room) => `<option value="${this.escapeHtml(room)}">${this.escapeHtml(room)}</option>`).join('')
+          : '<option value="" disabled>Nenhum local cadastrado pela direção</option>');
     } catch (error) {
-      console.error('Erro ao carregar espaços cadastrados pela direção:', error);
-      select.innerHTML = '<option value="" disabled selected>Não foi possível carregar os espaços</option>';
-      Toast.error('Não foi possível carregar os espaços cadastrados pela direção.');
+      select.innerHTML = '<option value="" disabled selected>Não foi possível carregar os locais</option>';
+      Toast.error(error.message || 'Não foi possível carregar os locais cadastrados.');
     }
   },
 
   saveTickets(tickets) {
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(tickets));
-    try {
-      localStorage.setItem('helpium_tickets', JSON.stringify(tickets));
-    } catch {}
+    const user = Auth.getCurrentUser();
+    const email = String(user?.email || '').trim().toLowerCase();
+    if (!email) return;
+
+    const allTickets = Tickets.getAll();
+    const ownTickets = tickets.map(ticket => ({
+      ...ticket,
+      requester: ticket.requester || user.name,
+      requesterEmail: email
+    }));
+    const otherTickets = allTickets.filter(ticket =>
+      String(ticket.requesterEmail || '').toLowerCase() !== email
+    );
+    return Tickets.save([...ownTickets, ...otherTickets]);
   },
 
-  renderTickets(showSkeleton) {
-    const tbody = document.getElementById('ticketsTableBody');
-    if (!tbody) return;
-    if (showSkeleton) {
-      SkeletonLoader.show('#ticketsTableBody', { rows: 3, columns: 6 });
-      setTimeout(() => this.renderTickets(), 350);
+  updateStats(tickets) {
+    const total = tickets.length;
+    const waiting = tickets.filter(t => t.status === 'Em espera' || t.status === 'Em análise').length;
+    const inProgress = tickets.filter(t => t.status === 'Em andamento').length;
+    const completed = tickets.filter(t => t.status === 'Concluído').length;
+
+    const totalEl = document.getElementById('myTicketsTotal');
+    const waitingEl = document.getElementById('myTicketsWaiting');
+    const inProgressEl = document.getElementById('myTicketsProgress');
+    const completedEl = document.getElementById('myTicketsCompleted');
+
+    if (totalEl) totalEl.textContent = total;
+    if (waitingEl) waitingEl.textContent = waiting;
+    if (inProgressEl) inProgressEl.textContent = inProgress;
+    if (completedEl) completedEl.textContent = completed;
+  },
+
+  formatTicketDate(value) {
+    if (!value) return 'Data não informada';
+    const parsed = value && typeof value.toDate === 'function'
+      ? value.toDate()
+      : new Date(value);
+    return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString('pt-BR');
+  },
+
+  getTicketTimeline(ticket) {
+    const events = Array.isArray(ticket.history)
+      ? ticket.history.filter(event => event && typeof event === 'object')
+      : [];
+    const statusEvents = {
+      'Em andamento': ['assigned', 'Atendimento em andamento'],
+      'Em análise': ['assigned', 'Chamado em análise'],
+      'Concluído': ['resolved', 'Chamado concluído'],
+      'Cancelado': ['cancelled', 'Chamado cancelado']
+    };
+
+    if (!events.length) {
+      events.push({
+        message: 'Chamado registrado',
+        actor: ticket.requester || 'Você',
+        createdAt: ticket.createdAt || ticket.date
+      });
+    }
+
+    const currentStatusEvent = statusEvents[ticket.status];
+    if (currentStatusEvent && !events.some(event => event.type === currentStatusEvent[0])) {
+      events.push({
+        message: currentStatusEvent[1],
+        actor: ticket.technicianName || ticket.assignee || 'Equipe técnica',
+        createdAt: ticket.updatedAt || ticket.resolvedAtIso || ticket.createdAt || ticket.date
+      });
+    }
+
+    return events.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+  },
+
+  renderTickets() {
+    const list = document.getElementById('professorTicketsList');
+    if (!list) return;
+    const tickets = this.getTickets();
+    this.updateStats(tickets);
+    this.renderRecentTickets(tickets);
+    const filtered = this.filterTicketList(tickets);
+
+    if (filtered.length === 0) {
+      const message = tickets.length
+        ? 'Nenhum chamado encontrado. Tente alterar os filtros ou a busca.'
+        : 'Você ainda não tem chamados.';
+      list.innerHTML = `<div class="professor-ticket-empty"><span class="material-symbols-outlined" aria-hidden="true">inbox</span><p>${message}</p></div>`;
       return;
     }
-    const tickets = this.getTickets();
-    this.renderRecentTickets(tickets);
-    const filtered = this.currentFilter === 'Todos' ? tickets : tickets.filter(t => t.status === this.currentFilter);
-    tbody.innerHTML = filtered.map(ticket => {
+
+    list.innerHTML = filtered.map(ticket => {
       const cls = this.statusClassMap[ticket.status] || 'waiting';
-      const photoButton = ticket.photoPath && ticket.dbId
-        ? '<button class="view-ticket-photo-btn" type="button" data-ticket-photo-id="' + this.escapeHtml(ticket.dbId) + '">Ver foto</button>'
+      const dateStr = this.formatTicketDate(ticket.createdAt || ticket.date);
+      const category = ticket.category || ticket.type || 'Outros';
+      const priority = ticket.priority || 'Média';
+      const room = ticket.room || '—';
+      const technician = ticket.technicianName || ticket.assignee || 'Ainda não atribuído';
+      const description = ticket.description || 'Nenhuma descrição adicional.';
+      const report = ticket.resolution && typeof ticket.resolution === 'object' ? ticket.resolution : {};
+      const resolution = report.details || ticket.resolutionDetails || '';
+      const reportFields = [
+        ['Domínio principal', report.category || ticket.resolutionCategory],
+        ['Ação específica', report.action || ticket.resolutionAction],
+        ['Visão detalhada', report.subcategory || ticket.resolutionSubcategory],
+        ['Tempo de atendimento', report.timeSpent || ticket.resolutionTimeSpent],
+        ['Peças utilizadas', report.parts || ticket.resolutionParts || 'Nenhuma peça informada.'],
+        ['Procedimento técnico', resolution],
+        ['Mensagem ao solicitante', report.userNote || ticket.resolutionUserNote || 'Nenhuma mensagem registrada.'],
+        ['Concluído em', ticket.dataFechamento || ticket.resolvedAtIso || ticket.resolvedAt]
+      ];
+      const hasReport = reportFields.some(([, value]) => Boolean(value)) &&
+        (ticket.status === 'Concluído' || Boolean(resolution));
+      const reportHtml = hasReport
+        ? `<div class="professor-ticket-report"><h4>Relatório do atendimento</h4>${reportFields.map(([label, value]) =>
+          `<p><strong>${this.escapeHtml(label)}:</strong> ${this.escapeHtml(value ? (
+            label === 'Concluído em' ? this.formatTicketDate(value) : value
+          ) : 'Não informado')}</p>`
+        ).join('')}</div>`
         : '';
-      return '<tr><td>' + this.escapeHtml(ticket.id) + '</td><td>' + this.escapeHtml(ticket.title) + '</td><td>' + this.escapeHtml(ticket.room) + '</td><td>' + this.escapeHtml(ticket.date) + '</td><td>' + (ticket.locationDetails ? this.escapeHtml(ticket.locationDetails) : '<span class="text-muted">Não informado</span>') + '</td><td><span class="status ' + cls + '">' + this.escapeHtml(ticket.status) + '</span></td><td><div class="ticket-actions">' + photoButton + '<button class="cancel-ticket-btn" type="button" data-ticket-id="' + this.escapeHtml(ticket.id) + '">Cancelar</button></div></td></tr>';
+      const timeline = this.getTicketTimeline(ticket);
+      const comments = Array.isArray(ticket.comments)
+        ? ticket.comments.filter(comment => comment && typeof comment === 'object')
+        : [];
+      const timelineHtml = timeline.map(event => `
+        <li class="professor-ticket-event">
+          <span class="professor-ticket-event-dot" aria-hidden="true"></span>
+          <div><strong>${this.escapeHtml(event.message || 'Atualização do chamado')}</strong><span>${this.escapeHtml(this.formatTicketDate(event.createdAt))} · ${this.escapeHtml(event.actor || 'Sistema')}</span></div>
+        </li>
+      `).join('');
+      const commentsHtml = comments.length
+        ? `<ul class="professor-ticket-comments">${comments.map(comment => `<li><strong>${this.escapeHtml(comment.author || 'Usuário')}</strong><p>${this.escapeHtml(comment.message || '')}</p></li>`).join('')}</ul>`
+        : '<p class="professor-ticket-no-comments">Nenhum comentário registrado.</p>';
+      const cancelButton = ticket.status !== 'Concluído' && ticket.status !== 'Cancelado'
+        ? `<button class="cancel-ticket-btn" type="button" data-ticket-id="${this.escapeHtml(ticket.id)}">Cancelar chamado</button>`
+        : '';
+
+      return `
+        <article class="professor-ticket-card">
+          <div class="professor-ticket-card-header">
+            <div class="professor-ticket-title">
+              <span class="professor-ticket-id">${this.escapeHtml(ticket.id)}</span>
+              <h3>${this.escapeHtml(ticket.title)}</h3>
+            </div>
+            <span class="status ${cls}">${this.escapeHtml(ticket.status || 'Em espera')}</span>
+          </div>
+          <div class="professor-ticket-metadata">
+            <span><span class="material-symbols-outlined" aria-hidden="true">location_on</span>${this.escapeHtml(room)}</span>
+            <span><span class="material-symbols-outlined" aria-hidden="true">category</span>${this.escapeHtml(category)}</span>
+            <span><span class="material-symbols-outlined" aria-hidden="true">flag</span>Prioridade ${this.escapeHtml(priority)}</span>
+            <span><span class="material-symbols-outlined" aria-hidden="true">schedule</span>${this.escapeHtml(dateStr)}</span>
+          </div>
+          <details class="professor-ticket-details">
+            <summary>Ver detalhes e histórico<span class="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
+            <div class="professor-ticket-detail-content">
+              <div class="professor-ticket-detail-columns">
+                <div><h4>Descrição</h4><p class="professor-ticket-description">${this.escapeHtml(description)}</p></div>
+                <div><h4>Atendimento</h4><p><strong>Responsável:</strong> ${this.escapeHtml(technician)}</p>${resolution ? `<p><strong>Solução:</strong> ${this.escapeHtml(resolution)}</p>` : ''}${reportHtml}</div>
+              </div>
+              <div class="professor-ticket-history">
+                <h4>Histórico</h4>
+                <ol>${timelineHtml}</ol>
+              </div>
+              <div class="professor-ticket-comments-section"><h4>Comentários</h4>${commentsHtml}</div>
+            </div>
+          </details>
+          ${cancelButton}
+        </article>
+      `;
     }).join('');
 
-    tbody.querySelectorAll('.cancel-ticket-btn').forEach(button => {
+    list.querySelectorAll('.cancel-ticket-btn').forEach(button => {
       button.addEventListener('click', async () => {
         const id = button.dataset.ticketId;
-        const tickets = this.getTickets();
-        const ticket = tickets.find((item) => item.id === id);
-        if (!ticket) return;
         try {
-          await FirebaseDB.updateTicket(ticket, { status: 'Cancelado' }, Auth.getCurrentUser());
-          this.saveTickets(tickets.map((item) => item.id === id ? { ...item, status: 'Cancelado' } : item));
+          await this.saveTickets(this.getTickets().map((ticket) => ticket.id === id
+            ? { ...ticket, status: 'Cancelado' }
+            : ticket));
           this.renderTickets();
           Toast.success('Chamado cancelado.');
         } catch (error) {
-          Toast.error('Não foi possível cancelar o chamado.');
-        }
-      });
-    });
-    tbody.querySelectorAll('.view-ticket-photo-btn').forEach(button => {
-      button.addEventListener('click', async () => {
-        try {
-          const { url } = await TicketPhotoApi.getSignedPhoto(button.dataset.ticketPhotoId);
-          PhotoFullscreenViewer.openUrl(url, 'Fotografia anexada ao chamado', button);
-        } catch (error) {
-          Toast.error(error.message || 'Não foi possível carregar a fotografia. Tente novamente.');
+          Toast.error(error.message || 'Não foi possível cancelar o chamado.');
         }
       });
     });
@@ -160,7 +342,7 @@ const ProfessorPage = {
         <div class="recent-ticket-main">
           <span class="recent-ticket-id">${this.escapeHtml(ticket.id)}</span>
           <h3>${this.escapeHtml(ticket.title)}</h3>
-          <p>${this.escapeHtml(ticket.room)} · ${this.escapeHtml(ticket.date)}</p>
+          <p>${this.escapeHtml(ticket.room || 'Local não informado')} · ${this.escapeHtml(ticket.date || this.formatTicketDate(ticket.createdAt))}</p>
         </div>
         <div class="recent-ticket-badges">
           <span class="status ${statusClass}">${this.escapeHtml(ticket.status)}</span>
@@ -171,40 +353,33 @@ const ProfessorPage = {
   },
 
   async init() {
-    const user = Auth.requireAuth();
-    if (!user || user.role !== 'professor') { Auth.redirectToLogin(); return; }
+    const user = await Auth.requireAuth();
+    if (!user || user.role !== 'professor') { window.location.href = Auth.loginUrl(); return; }
+    await Tickets.load(user);
     if (user.name) document.getElementById('userName').textContent = user.name;
     Sidebar.init(); UserMenu.init(); Navigation.init(); Navigation.initBottomNav();
-    this.bindTicketModal(); this.bindProfileModal();
-    PhotoFullscreenViewer.init();
-    this.loadProfileData(user);
-    try {
-      const resources = await FirebaseDB.listResources();
-      localStorage.setItem(this.RESOURCES_KEY, JSON.stringify(resources));
-    } catch (error) {
-      console.warn('Não foi possível atualizar os espaços do Firebase:', error);
-    }
-    try {
-      this.saveTickets(await FirebaseDB.listTickets(user));
-    } catch (error) {
-      Toast.error('Não foi possível carregar os chamados do banco de dados.');
-      this.saveTickets([]);
-    }
+    ProfilePage.initEmbedded();
+    Notifications.bindBell();
+    this.bindTicketModal(); this.bindFiltersAndSearch();
     this.renderTickets();
     document.addEventListener('bottomNavNewTicket', () => this.openTicketModal());
-    document.getElementById('notificationsBtn')?.addEventListener('click', () => {
-      Navigation.ringBell();
-      Toast.info('Voc\u00ea tem 2 notifica\u00e7\u00f5es novas.');
-    });
     document.getElementById('supportBtn')?.addEventListener('click', () => {
-      window.location.href = 'mailto:suporte@helpium.com?subject=Solicita\u00e7\u00e3o%20de%20suporte%20-%20Professor';
+      window.location.href = 'mailto:suporte@ihelpy.com?subject=Solicita\u00e7\u00e3o%20de%20suporte%20-%20Professor';
     });
-    document.querySelector('[data-action="profile"]')?.addEventListener('click', () => this.openProfileModal());
+    document.querySelectorAll('[data-action="profile"]').forEach((button) => {
+      button.addEventListener('click', () => {
+        Navigation.showSection('perfil');
+        window.location.hash = '#perfil';
+      });
+    });
     document.querySelectorAll('.nav-item').forEach(button => {
       button.addEventListener('click', () => {
         const target = button.dataset.target;
         if (target === 'abrir-chamado') this.openTicketModal();
-        else if (target === 'perfil') this.openProfileModal();
+        else if (target && target.includes('.html')) {
+          window.location.href = target;
+          return;
+        }
         else if (target && !target.includes('.html')) {
           Navigation.showSection(target);
         }
@@ -212,14 +387,13 @@ const ProfessorPage = {
       });
     });
 
+    Navigation.openFromHash();
+
     // Ensure the Início section is visible (it is hidden by default via .section { display: none })
     const initialTarget = window.location.hash.slice(1);
     if (initialTarget === 'abrir-chamado') {
       Navigation.showSection('inicio');
       this.openTicketModal();
-    } else if (initialTarget === 'perfil') {
-      Navigation.showSection('inicio');
-      this.openProfileModal();
     }
     else if (document.getElementById(initialTarget)) Navigation.showSection(initialTarget);
     else Navigation.showSection('inicio');
@@ -239,30 +413,17 @@ const ProfessorPage = {
 
     photoInput?.addEventListener('change', (event) => {
       const file = event.target.files?.[0];
-      if (!file) {
-        this.resetPhotoPreview();
-        this.saveTicketDraft();
-        return;
-      }
+      if (!file) { this.resetPhotoPreview(); return; }
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-        Toast.error('Selecione uma foto JPEG, PNG ou WebP de até 5 MB.');
+        Toast.error('Selecione uma fotografia JPEG, PNG ou WebP de até 5 MB.');
         this.resetPhotoPreview();
-        this.saveTicketDraft();
         return;
       }
-      if (this.ticketPhotoPreviewUrl) URL.revokeObjectURL(this.ticketPhotoPreviewUrl);
-      this.ticketPhotoPreviewUrl = URL.createObjectURL(file);
-      photoPreview.src = this.ticketPhotoPreviewUrl;
+      this.photoPreviewUrl = URL.createObjectURL(file);
+      if (photoPreview) photoPreview.src = this.photoPreviewUrl;
       photoWrap?.classList.add('has-image');
-      this.saveTicketDraft();
     });
-    document.getElementById('removeTicketPhotoBtn')?.addEventListener('click', () => {
-      this.resetPhotoPreview();
-      this.saveTicketDraft();
-    });
-
-    form?.addEventListener('input', () => this.saveTicketDraft());
-    form?.addEventListener('change', () => this.saveTicketDraft());
+    document.getElementById('removeTicketPhotoBtn')?.addEventListener('click', () => this.resetPhotoPreview());
 
     form?.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -273,35 +434,31 @@ const ProfessorPage = {
       const category = f.category.value;
       if (!title || !room || !description) { Toast.warning('Preencha todos os campos obrigatórios.'); return; }
 
-    const ticket = {
-        title, room,
-        date: new Date().toLocaleDateString('pt-BR'),
-        status: 'Em espera', type: category,
-        priority: '',
-        locationDetails: f.location_details.value.trim(),
-      description
-    };
+      const user = Auth.getCurrentUser();
+      const submitButton = form.querySelector('[type="submit"]');
+      if (submitButton) submitButton.disabled = true;
       try {
-      const photoFile = photoInput?.files?.[0] || null;
-      const created = await FirebaseDB.createTicket(ticket, Auth.getCurrentUser(), photoFile);
-      const { photoUploadError, ...savedTicket } = created;
-      this.saveTickets([savedTicket, ...this.getTickets()]);
+        const ticket = await Tickets.create({
+          title,
+          room,
+          category,
+          type: category,
+          locationDetails: f.location_details.value.trim(),
+          description
+        }, user, photoInput?.files?.[0] || null);
         this.renderTickets();
-        this.clearTicketDraft();
         f.reset();
         this.resetPhotoPreview();
         this.closeTicketModal();
-        if (photoUploadError) {
-          Toast.warning('Chamado registrado, mas a fotografia não foi salva: ' + photoUploadError);
+        if (ticket.photoUploadError) {
+          Toast.warning(`Chamado criado, mas a fotografia não foi armazenada: ${ticket.photoUploadError}`);
         } else {
           Toast.success('Chamado registrado com sucesso!');
         }
       } catch (error) {
-        console.error('Erro ao registrar chamado no Firebase:', error);
-        const reason = error.code === 'permission-denied'
-          ? 'permissão negada; publique as regras do Firestore/Storage'
-          : error.message || error.code || 'erro desconhecido';
-        Toast.error('Falha ao salvar: ' + reason);
+        Toast.error(error.message || 'Não foi possível registrar o chamado.');
+      } finally {
+        if (submitButton) submitButton.disabled = false;
       }
     });
 
@@ -311,110 +468,24 @@ const ProfessorPage = {
   async openTicketModal() {
     const o = document.getElementById('ticketModalOverlay');
     o?.classList.add('open'); o?.setAttribute('aria-hidden', 'false');
-    const note = document.getElementById('ticketDraftNote');
-    if (note) note.textContent = 'O rascunho é salvo automaticamente neste dispositivo.';
+    document.body.style.overflow = 'hidden';
     await this.loadRooms();
-    this.restoreTicketDraft();
   },
 
   closeTicketModal() {
     const o = document.getElementById('ticketModalOverlay');
     o?.classList.remove('open'); o?.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    document.getElementById('ticketForm')?.reset(); this.resetPhotoPreview();
     Navigation.showSection('inicio');
-  },
-
-  getTicketDraftStorageKey() {
-    const user = Auth.getCurrentUser();
-    return user?.uid ? this.DRAFT_STORAGE_KEY + '_' + user.uid : null;
-  },
-
-  saveTicketDraft() {
-    const form = document.getElementById('ticketForm');
-    const storageKey = this.getTicketDraftStorageKey();
-    if (!form || !storageKey) return;
-
-    const draft = {
-      title: form.title.value,
-      room: form.room.value,
-      category: form.category.value,
-      locationDetails: form.location_details.value,
-      description: form.description.value,
-      photoSelected: Boolean(document.getElementById('ticketPhotoInput')?.files?.length ||
-        document.getElementById('ticketPhoto')?.files?.length)
-    };
-    const hasContent = Boolean(
-      draft.title.trim() ||
-      draft.room ||
-      draft.category !== 'Outros' ||
-      draft.locationDetails.trim() ||
-      draft.description.trim() ||
-      draft.photoSelected
-    );
-
-    try {
-      if (!hasContent) {
-        localStorage.removeItem(storageKey);
-        return;
-      }
-
-      localStorage.setItem(storageKey, JSON.stringify(draft));
-      const note = document.getElementById('ticketDraftNote');
-      if (note) note.textContent = draft.photoSelected
-        ? 'Rascunho salvo. Selecione novamente a fotografia ao retomar o chamado.'
-        : 'O rascunho é salvo automaticamente neste dispositivo.';
-    } catch (error) {
-      console.error('Não foi possível salvar o rascunho do chamado:', error);
-      const note = document.getElementById('ticketDraftNote');
-      if (note) note.textContent = 'Não foi possível salvar o rascunho neste dispositivo.';
-    }
-  },
-
-  restoreTicketDraft() {
-    const form = document.getElementById('ticketForm');
-    const storageKey = this.getTicketDraftStorageKey();
-    if (!form || !storageKey) return;
-
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (!saved) return;
-      const draft = JSON.parse(saved);
-      if (!draft || typeof draft !== 'object') return;
-
-      form.title.value = typeof draft.title === 'string' ? draft.title : '';
-      form.room.value = typeof draft.room === 'string' ? draft.room : '';
-      form.category.value = typeof draft.category === 'string' ? draft.category : 'Outros';
-      form.location_details.value = typeof draft.locationDetails === 'string' ? draft.locationDetails : '';
-      form.description.value = typeof draft.description === 'string' ? draft.description : '';
-
-      if (draft.photoSelected || draft.photo || draft.photoOmitted) {
-        const note = document.getElementById('ticketDraftNote');
-        if (note) note.textContent = 'Selecione novamente a fotografia ao retomar o chamado.';
-      }
-    } catch (error) {
-      console.error('Não foi possível recuperar o rascunho do chamado:', error);
-      const note = document.getElementById('ticketDraftNote');
-      if (note) note.textContent = 'Não foi possível recuperar o rascunho salvo neste dispositivo.';
-    }
-  },
-
-  clearTicketDraft() {
-    const storageKey = this.getTicketDraftStorageKey();
-    if (!storageKey) return;
-    try {
-      localStorage.removeItem(storageKey);
-    } catch (error) {
-      console.error('Não foi possível apagar o rascunho após salvar o chamado:', error);
-      const note = document.getElementById('ticketDraftNote');
-      if (note) note.textContent = 'Chamado registrado, mas não foi possível apagar o rascunho salvo neste dispositivo.';
-    }
   },
 
   resetPhotoPreview() {
     const p = document.getElementById('ticketPhotoPreview');
     const w = document.getElementById('ticketPhotoPreviewWrap');
     const i = document.getElementById('ticketPhotoInput') || document.getElementById('ticketPhoto');
-    if (this.ticketPhotoPreviewUrl) URL.revokeObjectURL(this.ticketPhotoPreviewUrl);
-    this.ticketPhotoPreviewUrl = null;
+    if (this.photoPreviewUrl) URL.revokeObjectURL(this.photoPreviewUrl);
+    this.photoPreviewUrl = '';
     if (p) p.src = ''; w?.classList.remove('has-image'); if (i) i.value = '';
   },
 
@@ -430,18 +501,4 @@ const ProfessorPage = {
     document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.target === 'perfil'));
   },
 
-  closeProfileModal() {
-    const o = document.getElementById('profileModalOverlay');
-    o?.classList.remove('open'); o?.setAttribute('aria-hidden', 'true');
-    Navigation.showSection('inicio');
-  },
-
-  loadProfileData(user) {
-    document.getElementById('profileName').textContent = user.name || '\u2014';
-    document.getElementById('profileEmail').textContent = user.email || '\u2014';
-    document.getElementById('profileRole').textContent = user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : '\u2014';
-    const saved = localStorage.getItem('helpium_professor_photo');
-    const img = document.getElementById('profileAvatarImage');
-    if (saved && img) img.src = saved;
-  }
 };

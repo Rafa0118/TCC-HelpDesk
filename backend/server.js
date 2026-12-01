@@ -2,8 +2,10 @@ const path = require("node:path");
 const dotenv = require("dotenv");
 const cors = require("cors");
 const express = require("express");
+const { getFirestore } = require("firebase-admin/firestore");
 const { initializeFirebaseAdmin } = require("./config/firebase-admin");
 const { createPasswordResetRouter } = require("./routes/password-reset");
+const { createAdminUsersRouter } = require("./routes/admin-users");
 const { createTicketPhotoRouter } = require("./routes/ticket-photos");
 const { createEmailService } = require("./services/email-service");
 const { checkSupabaseStorage, createSupabaseStorage } = require("./services/supabase-storage");
@@ -91,6 +93,7 @@ function readConfig(env = process.env) {
     smtpPass: env.SMTP_PASS,
     emailFrom: env.EMAIL_FROM,
     firebaseProjectId: env.FIREBASE_PROJECT_ID,
+    firebaseWebApiKey: env.FIREBASE_WEB_API_KEY || "",
     continueUrl: continueUrl.href,
     allowedOrigins,
     supabaseUrl,
@@ -199,6 +202,14 @@ function getStartupDiagnostic(stage, error) {
     };
   }
 
+  if (stage === "firestore-connectivity") {
+    return {
+      stage,
+      ...(code ? { code } : {}),
+      message: "Não foi possível consultar o Cloud Firestore. Confira as credenciais da conta de serviço e as permissões do projeto."
+    };
+  }
+
   if (stage === "smtp-configuration") {
     return {
       stage,
@@ -251,8 +262,11 @@ function createApp({
   storage,
   bucket = "chamados",
   continueUrl,
+  firebaseWebApiKey = "",
+  fetchImpl = globalThis.fetch,
   allowedOrigins,
   firebaseStatus = "available",
+  firestoreStatus = "available",
   supabaseStatus = "unconfigured",
   logger = console
 }) {
@@ -270,13 +284,14 @@ function createApp({
       }
       callback(new Error("Origin is not allowed."));
     },
-    methods: ["GET", "POST", "OPTIONS"],
+    methods: ["GET", "POST", "DELETE", "OPTIONS"],
     allowedHeaders: ["Authorization", "Content-Type"]
   }));
   app.use(express.json({ limit: "10kb" }));
   app.get("/healthz", (_request, response) => response.json({ status: "ok" }));
   app.get("/api/health", async (_request, response) => {
     let currentSupabaseStatus = supabaseStatus;
+    let currentFirestoreStatus = firestoreStatus;
     if (storage && currentSupabaseStatus !== "unconfigured") {
       try {
         await checkSupabaseStorage(storage, bucket);
@@ -289,19 +304,42 @@ function createApp({
         logger.warn("[health] Supabase Storage check failed", { code });
       }
     }
+    if (db && currentFirestoreStatus !== "unavailable") {
+      try {
+        await db.collection("usuarios").limit(1).get();
+        currentFirestoreStatus = "available";
+      } catch (error) {
+        currentFirestoreStatus = "unavailable";
+        const code = typeof error?.code === "string" && /^[A-Z0-9_/-]{1,48}$/i.test(error.code)
+          ? error.code
+          : "firestore_error";
+        logger.warn("[health] Firestore check failed", { code });
+      }
+    }
     const services = {
       firebase: firebaseStatus,
+      firestore: currentFirestoreStatus,
       smtp: emailService?.getStatus?.() || "unconfigured",
       supabase: currentSupabaseStatus
     };
     const status = services.firebase === "available" &&
+      services.firestore === "available" &&
       services.supabase === "available" &&
       services.smtp === "connected"
       ? "healthy"
       : "degraded";
     response.json({ status, service: "ihelpy-backend", services });
   });
-  app.use("/api", createPasswordResetRouter({ auth, emailService, continueUrl, logger }));
+  app.use("/api", createPasswordResetRouter({ firebaseWebApiKey, fetchImpl, logger }));
+  if (auth && db) {
+    app.use("/api/admin", createAdminUsersRouter({
+      auth,
+      db,
+      firebaseWebApiKey,
+      fetchImpl,
+      logger
+    }));
+  }
   if (auth && db && storage) {
     app.use("/api/storage", createTicketPhotoRouter({ auth, db, storage, bucket, logger }));
   } else {
@@ -343,7 +381,19 @@ async function start() {
     const auth = initializeFirebaseAdmin(config.firebaseProjectId);
 
     stage = "firebase-connectivity";
-    await auth.listUsers(1);
+    let firebaseStatus = "available";
+    let firestoreStatus = "available";
+    try {
+      await auth.listUsers(1);
+    } catch (error) {
+      firebaseStatus = "unavailable";
+      console.warn("[startup] Firebase connectivity check failed", {
+        code: typeof error?.code === "string" ? error.code : "firebase_error"
+      });
+    }
+
+    stage = "firestore-connectivity";
+    const db = getFirestore();
 
     const emailService = createEmailService({
       host: config.smtpHost,
@@ -374,9 +424,6 @@ async function start() {
       }
     }
 
-    const { getFirestore } = require("firebase-admin/firestore");
-    const db = getFirestore();
-
     const app = createApp({
       auth,
       db,
@@ -384,7 +431,10 @@ async function start() {
       storage,
       bucket: config.supabaseBucket,
       continueUrl: config.continueUrl,
+      firebaseWebApiKey: config.firebaseWebApiKey,
       allowedOrigins: config.allowedOrigins,
+      firebaseStatus,
+      firestoreStatus,
       supabaseStatus
     });
 
@@ -393,10 +443,12 @@ async function start() {
       const server = app.listen(config.port, () => resolve(server));
       server.once("error", reject);
     });
-    if (emailService.getStatus() === "configured") {
+    if (config.smtpConfigured && config.smtpPortValid) {
       emailService.verify().catch((error) => {
         console.warn("[startup] SMTP verification failed", {
-          code: error.code || "smtp_error"
+          code: typeof error?.code === "string" && /^[A-Z0-9_/-]{1,48}$/i.test(error.code)
+            ? error.code
+            : "smtp_error"
         });
       });
     }
@@ -405,6 +457,7 @@ async function start() {
     const diagnostic = getStartupDiagnostic(stage, error);
     const startupError = new Error(diagnostic.message);
     startupError.startupDiagnostic = diagnostic;
+    startupError.cause = error;
     throw startupError;
   }
 }

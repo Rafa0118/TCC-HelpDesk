@@ -1,11 +1,14 @@
 /* ============================================
-   iHelpy - Tecnico Page Logic
+   HELPIUM - Tecnico Page Logic
    Technician Dashboard, Ticket Attendance & Funnel Resolution
    ============================================ */
 
 const TecnicoPage = {
-  STORAGE_KEY: 'helpium_tickets',
-  LEGACY_KEY: 'helpium_professor_tickets',
+  myTicketsLimit: 4,
+  allTicketsLimit: 4,
+  availableTicketsLimit: 4,
+  othersTicketsLimit: 4,
+  currentSubTab: 'meus', // 'meus' | 'disponiveis' | 'outros'
 
   EISENHOWER_MATRIX: {
     'Hardware': 3,
@@ -26,17 +29,48 @@ const TecnicoPage = {
     'Baixa': 1
   },
 
-  calculatePriority(ticket) {
-    const category = ticket.type || ticket.category || 'Outros';
-    const userPriority = ticket.priority || 'Média';
-    const catWeight = this.EISENHOWER_MATRIX[category] || 1;
-    const prioWeight = this.PRIORITY_WEIGHTS[userPriority] || 2;
-    const total = catWeight + prioWeight;
+  CATEGORY_MAP: {
+    'Rede': 'Rede e Conectividade',
+    'Infraestrutura': 'Infraestrutura e Elétrica',
+    'Acesso': 'Acesso e Contas',
+    'Acesso/Credencial': 'Acesso e Contas',
+    'Projetor/Audiovisual': 'Hardware',
+    'Impressora': 'Hardware',
+    'Sala de Aula': 'Hardware'
+  },
 
+  normalizeCategory(category) {
+    if (!category) return '';
+    return this.CATEGORY_MAP[category] || category;
+  },
+
+  calculatePriority(ticket) {
+    if (ticket.priority && typeof TicketConfig !== 'undefined' && TicketConfig?.PRIORITIES?.includes(ticket.priority)) {
+      return ticket.priority;
+    }
+    const cat = (typeof TicketConfig !== 'undefined' ? (TicketConfig.CATEGORY_ALIASES[ticket.category || ticket.type] || ticket.category || ticket.type) : (ticket.category || ticket.type)) || 'Outros';
+    const catWeight = (typeof TicketConfig !== 'undefined' && TicketConfig.CATEGORY_WEIGHTS[cat]) || 1;
+    const prioWeight = (typeof TicketConfig !== 'undefined' && TicketConfig.PRIORITY_WEIGHTS[ticket.priority]) || 2;
+    const total = catWeight + prioWeight;
     if (total >= 6) return 'Urgente';
     if (total >= 4) return 'Alta';
     if (total >= 3) return 'Média';
     return 'Baixa';
+  },
+
+  formatSla(ticket) {
+    if (!ticket.slaDueAt) return '';
+    const now = Date.now();
+    const due = new Date(ticket.slaDueAt).getTime();
+    const diff = due - now;
+    const absDiff = Math.abs(diff);
+    const hours = Math.floor(absDiff / 3600000);
+    const minutes = Math.floor((absDiff % 3600000) / 60000);
+    if (diff < 0) {
+      return `<span class="sla-overdue" style="color: #dc2626; font-weight: 700; font-size: 0.72rem; display: inline-flex; align-items: center; gap: 3px;"><span class="material-symbols-outlined" style="font-size: 13px;">error</span> Atrasado há ${hours}h ${minutes}m</span>`;
+    } else {
+      return `<span class="sla-due" style="color: #059669; font-weight: 700; font-size: 0.72rem; display: inline-flex; align-items: center; gap: 3px;"><span class="material-symbols-outlined" style="font-size: 13px;">schedule</span> Vence em ${hours}h ${minutes}m</span>`;
+    }
   },
 
   getPriorityLabel(priority) {
@@ -221,6 +255,7 @@ const TecnicoPage = {
       description: 'O projetor não emite sinal de luz e o led frontal fica piscando na cor laranja intermitente.',
       photo: '',
       resolutionCategory: '',
+      resolutionAction: '',
       resolutionSubcategory: '',
       resolutionDetails: '',
       resolutionTimeSpent: '',
@@ -242,6 +277,7 @@ const TecnicoPage = {
       description: 'Durante as aulas práticas, 6 computadores perdem conexão com a internet simultaneamente.',
       photo: '',
       resolutionCategory: 'Rede e Conectividade',
+      resolutionAction: 'Equipamentos de Rede e Wi-Fi',
       resolutionSubcategory: 'Reconfiguração / reinicialização de Access Point Wi-Fi ou Roteador',
       resolutionDetails: 'Identificada sobrecarga no canal 6 do Access Point Unifi. Realizada a migração para canal 11.',
       resolutionTimeSpent: '45 minutos',
@@ -263,6 +299,7 @@ const TecnicoPage = {
       description: 'Caixas de som não reproduzem o áudio dos vídeos exibidos na aula.',
       photo: '',
       resolutionCategory: 'Software',
+      resolutionAction: 'Atualização e Drivers',
       resolutionSubcategory: 'Atualização ou reinstalação de drivers de dispositivos (Áudio, Vídeo, Rede)',
       resolutionDetails: 'Reinstalado o pacote de drivers Realtek High Definition Audio. Realizados testes com áudio estéreo perfeito.',
       resolutionTimeSpent: '30 minutos',
@@ -284,6 +321,7 @@ const TecnicoPage = {
       description: 'Aparelho liga porém ventila apenas em temperatura ambiente.',
       photo: '',
       resolutionCategory: 'Infraestrutura e Elétrica',
+      resolutionAction: 'Proteção Elétrica e Climatização',
       resolutionSubcategory: 'Limpeza de filtros ou manutenção básica de ar-condicionado',
       resolutionDetails: 'Realizada a higienização dos filtros de ar primários e checagem do disjuntor.',
       resolutionTimeSpent: '30 minutos',
@@ -305,6 +343,7 @@ const TecnicoPage = {
       description: 'Monitor da bancada apresenta listras coloridas e aquecimento.',
       photo: '',
       resolutionCategory: '',
+      resolutionAction: '',
       resolutionSubcategory: '',
       resolutionDetails: '',
       resolutionTimeSpent: '',
@@ -326,6 +365,7 @@ const TecnicoPage = {
       description: 'Sensor de fim de curso descalibrado, impedindo fechamento.',
       photo: '',
       resolutionCategory: 'Infraestrutura e Elétrica',
+      resolutionAction: '',
       resolutionSubcategory: 'Outro reparo de infraestrutura',
       resolutionDetails: 'Reaperto dos ímãs do sensor fim de curso e lubrificação das roldanas com graxa branca.',
       resolutionTimeSpent: '45 minutos',
@@ -347,6 +387,7 @@ const TecnicoPage = {
       description: 'Catraca 02 apresentava tela congelada.',
       photo: '',
       resolutionCategory: 'Outros',
+      resolutionAction: 'Tratativas Operacionais',
       resolutionSubcategory: 'Cancelado por duplicidade ou fora de escopo técnico',
       resolutionDetails: 'Chamado duplicado. O suporte da empresa terceirizada realizou a troca da placa minutos antes.',
       resolutionTimeSpent: 'Até 15 minutos',
@@ -360,24 +401,14 @@ const TecnicoPage = {
   currentCategoryFilter: 'Todas',
   searchQuery: '',
   activeEditingTicketId: null,
+  activeWaitingTicketId: null,
 
   getTickets() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || 'null');
-      if (Array.isArray(saved)) return saved;
-    } catch (e) {
-      console.warn('Erro ao carregar chamados:', e);
-    }
-    return [];
+    return typeof Tickets !== 'undefined' && typeof Tickets.getAll === 'function' ? Tickets.getAll() : [];
   },
 
   saveTickets(tickets) {
-    try {
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(tickets));
-      localStorage.setItem(this.LEGACY_KEY, JSON.stringify(tickets));
-    } catch (e) {
-      console.error('Erro ao salvar chamados:', e);
-    }
+    return typeof Tickets !== 'undefined' && typeof Tickets.save === 'function' ? Tickets.save(tickets) : tickets;
   },
 
   getTicketById(id) {
@@ -385,38 +416,119 @@ const TecnicoPage = {
     return tickets.find((t) => String(t.id).trim() === String(id).trim()) || null;
   },
 
+  async showTicketPhoto(ticket, wrapId, imageId, messageId) {
+    const wrap = document.getElementById(wrapId);
+    const image = document.getElementById(imageId);
+    const message = document.getElementById(messageId);
+    if (!wrap || !image) return;
+    wrap.style.display = 'block';
+    image.hidden = true;
+    image.removeAttribute('src');
+    image.dataset.ticketId = ticket.dbId || '';
+    if (!ticket.photoPath || !ticket.dbId) {
+      if (message) message.textContent = 'Este chamado não possui fotografia anexada.';
+      else wrap.style.display = 'none';
+      return;
+    }
+
+    if (message) message.textContent = 'Carregando fotografia...';
+    try {
+      const result = await TicketPhotoApi.getSignedPhoto(ticket.dbId);
+      if (image.dataset.ticketId !== ticket.dbId) return;
+      image.src = result.url;
+      image.hidden = false;
+      if (message) message.textContent = '';
+    } catch (error) {
+      if (image.dataset.ticketId !== ticket.dbId) return;
+      if (message) message.textContent = error.message || 'Não foi possível carregar a fotografia.';
+      Toast.warning(error.message || 'Não foi possível carregar a fotografia.');
+    }
+  },
+
+  isAssignedToCurrentUser(ticket, user = Auth.getCurrentUser()) {
+    if (ticket.tecnicoId) return ticket.tecnicoId === user?.uid;
+    const userEmail = String(user?.email || '').trim().toLowerCase();
+    const assigneeEmail = String(ticket.assigneeEmail || '').trim().toLowerCase();
+    if (assigneeEmail) return Boolean(userEmail && assigneeEmail === userEmail);
+
+    const userName = String(user?.name || '').trim().toLowerCase();
+    const assigneeName = String(ticket.assignee || ticket.technicianName || '').trim().toLowerCase();
+    return Boolean(userName && assigneeName && assigneeName === userName);
+  },
+
   async updateTicket(id, updateData) {
     const tickets = this.getTickets();
     const index = tickets.findIndex((t) => String(t.id).trim() === String(id).trim());
     if (index === -1) return false;
-    try {
-      await FirebaseDB.updateTicket(tickets[index], updateData, Auth.getCurrentUser());
-    } catch (error) {
-      console.error('Erro ao salvar o chamado no Firebase:', error);
-      return false;
-    }
-    tickets[index] = { ...tickets[index], ...updateData };
-    this.saveTickets(tickets);
+    tickets[index] = { ...tickets[index], ...updateData, updatedAt: new Date().toISOString() };
+    await this.saveTickets(tickets);
     return true;
   },
 
+  async claimTicket(ticketId) {
+    const user = typeof Auth !== 'undefined' ? Auth.getCurrentUser() : null;
+    const ticket = this.getTicketById(ticketId);
+    if (!ticket) {
+      Toast.error('Chamado não encontrado.');
+      return;
+    }
+    const hasAssignee = Boolean(ticket.tecnicoId || ticket.assigneeEmail || ticket.assignee || ticket.technicianName);
+    if (hasAssignee && !this.isAssignedToCurrentUser(ticket, user)) {
+      Toast.warning(`Este chamado já foi assumido por ${ticket.assignee || ticket.technicianName}.`);
+      return;
+    }
+    if (this.isAssignedToCurrentUser(ticket, user)) {
+      Toast.info('Este chamado já está na sua fila.');
+      return;
+    }
+
+    if (ticket.status !== 'Em espera' && ticket.status !== 'Aberto') {
+      Toast.warning('Somente chamados disponíveis podem ser assumidos.');
+      return;
+    }
+
+    const claimButtons = [...document.querySelectorAll('[data-claim-ticket]')]
+      .filter((button) => button.dataset.claimTicket === String(ticketId));
+    claimButtons.forEach((button) => {
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+    });
+
+    try {
+      await Tickets.assign(ticketId, user, user || {});
+      Toast.success(`Chamado ${ticketId} assumido com sucesso!`);
+      const all = this.getTickets();
+      this.renderStats(all);
+      this.renderPriorityTickets(all);
+      this.renderCurrentSubTab(all);
+      this.renderAllTickets(all);
+    } catch (err) {
+      try {
+        await Tickets.load(user);
+        const all = this.getTickets();
+        this.renderStats(all);
+        this.renderPriorityTickets(all);
+        this.renderCurrentSubTab(all);
+        this.renderAllTickets(all);
+      } catch (refreshError) {
+        console.error('Não foi possível atualizar a fila após falha ao assumir o chamado.', refreshError);
+      }
+      Toast.error(err.message || 'Erro ao assumir chamado.');
+    } finally {
+      claimButtons.forEach((button) => {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+      });
+    }
+  },
+
   async init() {
-    const user = Auth.requireAuth();
+    const user = await Auth.requireAuth();
     if (!user || user.role !== 'tecnico') {
-      Auth.redirectToLogin();
+      window.location.href = Auth.loginUrl();
       return;
     }
-
-    if (window.location.hash === '#perfil') {
-      window.location.replace('tecnico-perfil.html');
-      return;
-    }
-
-    window.addEventListener('hashchange', (event) => {
-      if (window.location.hash !== '#perfil') return;
-      event.stopImmediatePropagation();
-      window.location.replace('tecnico-perfil.html');
-    }, true);
+    await Tickets.load(user);
 
     if (user.name) {
       const nameEl = document.getElementById('userName');
@@ -427,25 +539,31 @@ const TecnicoPage = {
     UserMenu.init();
     Navigation.init();
     Navigation.initBottomNav();
-    PhotoFullscreenViewer.init();
+    ProfilePage.initEmbedded();
+    if (typeof Notifications !== 'undefined' && typeof Notifications.bindBell === 'function') {
+      Notifications.bindBell();
+    }
 
     // Bottom nav CTA: atender primeiro chamado pendente
     document.addEventListener('bottomNavNewTicket', () => {
-      const pending = this.getTickets().filter((t) => t.status !== 'Concluído' && t.status !== 'Cancelado');
+      const tickets = this.getTickets();
+      const available = this.getAvailableTickets(tickets);
+      const myOpenTickets = this.getMyTickets(tickets).filter((t) => t.status !== 'Concluído' && t.status !== 'Cancelado');
+      const pending = available.length ? available : myOpenTickets;
       if (pending.length) {
         const priorityOrder = { 'Urgente': 0, 'Alta': 1, 'Média': 2, 'Baixa': 3 };
         pending.sort((a, b) => {
-          return (priorityOrder[this.calculatePriority(a)] || 4) - (priorityOrder[this.calculatePriority(b)] || 4);
+          const priorityDifference = (priorityOrder[this.calculatePriority(a)] ?? 4) - (priorityOrder[this.calculatePriority(b)] ?? 4);
+          if (priorityDifference) return priorityDifference;
+          const dueA = a.slaDueAt ? new Date(a.slaDueAt).getTime() : 0;
+          const dueB = b.slaDueAt ? new Date(b.slaDueAt).getTime() : 0;
+          return dueA && dueB ? dueA - dueB : 0;
         });
-        this.attendTicket(pending[0].id);
+        if (available.length) this.openWaitingModal(pending[0].id);
+        else this.openResolutionModal(pending[0].id);
       } else {
-        Toast.info('Nenhum chamado pendente na fila.');
+        Toast.info('Não há chamados disponíveis ou em atendimento por você.');
       }
-    });
-
-    document.getElementById('notificationsBtn')?.addEventListener('click', () => {
-      Navigation.ringBell();
-      Toast.info('Você tem chamados prioritários na sua fila de atendimento.');
     });
 
     document.getElementById('supportBtn')?.addEventListener('click', () => {
@@ -453,13 +571,10 @@ const TecnicoPage = {
     });
 
     this.bindResolutionModal();
+    this.bindWaitingModal();
+    this.bindTicketInfoModal();
     this.bindFiltersAndSearch();
-    try {
-      this.saveTickets(await FirebaseDB.listTickets(user));
-    } catch (error) {
-      Toast.error('Não foi possível carregar a fila do banco de dados.');
-      this.saveTickets([]);
-    }
+    this.bindSubTabs();
     this.renderStats(this.getTickets());
     this.renderAllSections(true);
     const initialTarget = window.location.hash.slice(1);
@@ -471,6 +586,8 @@ const TecnicoPage = {
     if (showSkeleton) {
       SkeletonLoader.showList('#priorityTicketsList', 3);
       SkeletonLoader.showList('#myTicketsGrid', 3);
+      SkeletonLoader.showList('#availableTicketsGrid', 3);
+      SkeletonLoader.showList('#othersTicketsGrid', 3);
       SkeletonLoader.showList('#allTicketsGrid', 3);
       setTimeout(() => this.renderAllSections(false), 300);
       return;
@@ -479,9 +596,243 @@ const TecnicoPage = {
     const tickets = this.getTickets();
     this.renderStats(tickets);
     this.renderPriorityTickets(tickets);
-    this.renderMyTickets(tickets);
+    this.renderCurrentSubTab(tickets);
     this.renderAllTickets(tickets);
     this.renderReports(tickets);
+  },
+
+  bindSubTabs() {
+    const subTabs = document.querySelectorAll('.sub-tab');
+    subTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const subTab = tab.dataset.subtab;
+        if (subTab === this.currentSubTab) return;
+
+        // Update active state
+        subTabs.forEach((t) => {
+          t.classList.remove('active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+
+        // Update panels
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.remove('active');
+          panel.hidden = true;
+        });
+        const activePanel = document.getElementById(`panel-${subTab}`);
+        if (activePanel) {
+          activePanel.classList.add('active');
+          activePanel.hidden = false;
+        }
+
+        this.currentSubTab = subTab;
+        this.myTicketsLimit = 4;
+        this.availableTicketsLimit = 4;
+        this.othersTicketsLimit = 4;
+        this.renderCurrentSubTab(this.getTickets());
+      });
+    });
+  },
+
+  renderCurrentSubTab(tickets) {
+    switch (this.currentSubTab) {
+      case 'meus':
+        this.renderMyTickets(tickets);
+        break;
+      case 'disponiveis':
+        this.renderAvailableTickets(tickets);
+        break;
+      case 'outros':
+        this.renderOthersTickets(tickets);
+        break;
+    }
+  },
+
+  getMyTickets(tickets) {
+    const user = typeof Auth !== 'undefined' ? Auth.getCurrentUser() : null;
+    return tickets.filter(ticket => this.isAssignedToCurrentUser(ticket, user));
+  },
+
+  getAvailableTickets(tickets) {
+    return tickets.filter((t) => {
+      const assignee = (t.assignee || t.technicianName || '').trim();
+      return !t.tecnicoId && !t.assigneeEmail && !assignee &&
+        (t.status === 'Em espera' || t.status === 'Aberto');
+    });
+  },
+
+  getOthersTickets(tickets) {
+    const user = typeof Auth !== 'undefined' ? Auth.getCurrentUser() : null;
+    return tickets.filter((t) => {
+      const hasAssignee = Boolean(t.tecnicoId || t.assigneeEmail || t.assignee || t.technicianName);
+      return hasAssignee && !this.isAssignedToCurrentUser(t, user);
+    });
+  },
+
+  renderMyTickets(tickets) {
+    const container = document.getElementById('myTicketsGrid');
+    if (!container) return;
+
+    const myTickets = this.getMyTickets(tickets);
+    const filtered = this.filterTicketList(myTickets);
+
+    const statusOrder = { 'Em espera': 0, 'Em andamento': 1, 'Concluído': 2, 'Cancelado': 3 };
+    const priorityOrder = { 'Urgente': 0, 'Alta': 1, 'Média': 2, 'Baixa': 3 };
+
+    filtered.sort((a, b) => {
+      const sa = statusOrder[a.status] ?? 4;
+      const sb = statusOrder[b.status] ?? 4;
+      if (sa !== sb) return sa - sb;
+      if (a.status === 'Em espera' && b.status === 'Em espera') {
+        const pa = priorityOrder[this.calculatePriority(a)] ?? 4;
+        const pb = priorityOrder[this.calculatePriority(b)] ?? 4;
+        if (pa !== pb) return pa - pb;
+        const slaA = a.slaDueAt ? new Date(a.slaDueAt).getTime() : 0;
+        const slaB = b.slaDueAt ? new Date(b.slaDueAt).getTime() : 0;
+        if (slaA && slaB) return slaA - slaB;
+      }
+      return 0;
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="empty-ticket-hint" style="grid-column: 1 / -1;">
+          <span class="material-symbols-outlined" aria-hidden="true">assignment_turned_in</span>
+          <p>Você não assumiu nenhum chamado ainda.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const visibleTickets = filtered.slice(0, this.myTicketsLimit);
+    let html = visibleTickets.map((ticket) => this.buildTicketCardHtml(ticket)).join('');
+
+    if (filtered.length > this.myTicketsLimit) {
+      const remaining = filtered.length - this.myTicketsLimit;
+      html += `
+        <div class="load-more-wrap" style="grid-column: 1 / -1; text-align: center; margin-top: 12px; margin-bottom: 8px;">
+          <button type="button" class="btn btn-secondary load-more-btn" id="loadMoreMyTickets" style="padding: 10px 24px; border-radius: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--text);">
+            <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+            <span>Ver mais chamados (${remaining} restantes)</span>
+          </button>
+        </div>
+      `;
+    }
+
+    container.innerHTML = html;
+    this.attachTicketCardEvents(container);
+
+    const loadMoreBtn = document.getElementById('loadMoreMyTickets');
+    loadMoreBtn?.addEventListener('click', () => {
+      this.myTicketsLimit += 4;
+      this.renderMyTickets(tickets);
+    });
+  },
+
+  renderAvailableTickets(tickets) {
+    const container = document.getElementById('availableTicketsGrid');
+    if (!container) return;
+
+    const availableTickets = this.getAvailableTickets(tickets);
+    const filtered = this.filterTicketList(availableTickets);
+
+    const priorityOrder = { 'Urgente': 0, 'Alta': 1, 'Média': 2, 'Baixa': 3 };
+
+    filtered.sort((a, b) => {
+      const pa = priorityOrder[this.calculatePriority(a)] ?? 4;
+      const pb = priorityOrder[this.calculatePriority(b)] ?? 4;
+      if (pa !== pb) return pa - pb;
+      const slaA = a.slaDueAt ? new Date(a.slaDueAt).getTime() : 0;
+      const slaB = b.slaDueAt ? new Date(b.slaDueAt).getTime() : 0;
+      if (slaA && slaB) return slaA - slaB;
+      return 0;
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="empty-ticket-hint" style="grid-column: 1 / -1;">
+          <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+          <p>Nenhum chamado disponível no momento. Todos foram assumidos!</p>
+        </div>
+      `;
+      return;
+    }
+
+    const visibleTickets = filtered.slice(0, this.availableTicketsLimit);
+    let html = visibleTickets.map((ticket) => this.buildTicketCardHtml(ticket)).join('');
+
+    if (filtered.length > this.availableTicketsLimit) {
+      const remaining = filtered.length - this.availableTicketsLimit;
+      html += `
+        <div class="load-more-wrap" style="grid-column: 1 / -1; text-align: center; margin-top: 12px; margin-bottom: 8px;">
+          <button type="button" class="btn btn-secondary load-more-btn" id="loadMoreAvailableTickets" style="padding: 10px 24px; border-radius: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--text);">
+            <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+            <span>Ver mais chamados (${remaining} restantes)</span>
+          </button>
+        </div>
+      `;
+    }
+
+    container.innerHTML = html;
+    this.attachTicketCardEvents(container);
+
+    const loadMoreBtn = document.getElementById('loadMoreAvailableTickets');
+    loadMoreBtn?.addEventListener('click', () => {
+      this.availableTicketsLimit += 4;
+      this.renderAvailableTickets(tickets);
+    });
+  },
+
+  renderOthersTickets(tickets) {
+    const container = document.getElementById('othersTicketsGrid');
+    if (!container) return;
+
+    const othersTickets = this.getOthersTickets(tickets);
+    const filtered = this.filterTicketList(othersTickets);
+
+    const statusOrder = { 'Em espera': 0, 'Em andamento': 1, 'Concluído': 2, 'Cancelado': 3 };
+
+    filtered.sort((a, b) => {
+      const sa = statusOrder[a.status] ?? 4;
+      const sb = statusOrder[b.status] ?? 4;
+      return sa - sb;
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="empty-ticket-hint" style="grid-column: 1 / -1;">
+          <span class="material-symbols-outlined" aria-hidden="true">group</span>
+          <p>Nenhum chamado atribuído a outros técnicos no momento.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const visibleTickets = filtered.slice(0, this.othersTicketsLimit);
+    let html = visibleTickets.map((ticket) => this.buildTicketCardHtml(ticket, true)).join('');
+
+    if (filtered.length > this.othersTicketsLimit) {
+      const remaining = filtered.length - this.othersTicketsLimit;
+      html += `
+        <div class="load-more-wrap" style="grid-column: 1 / -1; text-align: center; margin-top: 12px; margin-bottom: 8px;">
+          <button type="button" class="btn btn-secondary load-more-btn" id="loadMoreOthersTickets" style="padding: 10px 24px; border-radius: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--text);">
+            <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+            <span>Ver mais chamados (${remaining} restantes)</span>
+          </button>
+        </div>
+      `;
+    }
+
+    container.innerHTML = html;
+    this.attachTicketCardEvents(container, true); // readOnly = true for others' tickets
+
+    const loadMoreBtn = document.getElementById('loadMoreOthersTickets');
+    loadMoreBtn?.addEventListener('click', () => {
+      this.othersTicketsLimit += 4;
+      this.renderOthersTickets(tickets);
+    });
   },
 
   renderStats(tickets) {
@@ -510,6 +861,9 @@ const TecnicoPage = {
       .filter((t) => t.status !== 'Concluído' && t.status !== 'Cancelado')
       .map((t) => ({ ...t, calculatedPriority: this.calculatePriority(t) }))
       .sort((a, b) => {
+        const slaA = a.slaDueAt ? new Date(a.slaDueAt).getTime() : 0;
+        const slaB = b.slaDueAt ? new Date(b.slaDueAt).getTime() : 0;
+        if (slaA && slaB) return slaA - slaB;
         const pa = priorityOrder[a.calculatedPriority] ?? 4;
         const pb = priorityOrder[b.calculatedPriority] ?? 4;
         return pa - pb;
@@ -530,6 +884,9 @@ const TecnicoPage = {
       .map((ticket) => {
         const statusClass = this.getStatusClass(ticket.status);
         const priorityClass = this.getPriorityClass(ticket.calculatedPriority);
+        const slaBadge = this.formatSla(ticket);
+        const hasAssignee = Boolean(ticket.tecnicoId || ticket.assigneeEmail || ticket.assignee || ticket.technicianName);
+        const canClaim = !hasAssignee && (ticket.status === 'Em espera' || ticket.status === 'Aberto');
         return `
         <div class="ticket-item priority-card" data-ticket-id="${ticket.id}">
           <div class="priority-card-heading">
@@ -537,6 +894,7 @@ const TecnicoPage = {
               <span class="material-symbols-outlined" aria-hidden="true">flag</span>
               ${this.getPriorityLabel(ticket.calculatedPriority)}
             </span>
+            ${slaBadge}
             <span class="status ${statusClass}">${ticket.status}</span>
           </div>
           <div class="ticket-meta">
@@ -548,10 +906,10 @@ const TecnicoPage = {
               <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
               <span>${this.escapeHtml(ticket.date || 'Data não informada')}${ticket.time ? ` · ${this.escapeHtml(ticket.time)}` : ''}</span>
             </span>
-            <button type="button" class="btn-attend-ticket" data-open-ticket="${ticket.id}" title="Atender chamado">
-              <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-              <span>Atender</span>
-            </button>
+            <div style="display: flex; gap: 6px;">
+              <button type="button" class="btn btn-secondary btn-sm" data-open-ticket="${ticket.id}" title="Ver ficha" style="padding: 4px 10px; font-size: 0.75rem;">Ver</button>
+              ${canClaim ? `<button type="button" class="btn btn-primary btn-sm" data-claim-ticket="${ticket.id}" title="Atender chamado" style="padding: 4px 10px; font-size: 0.75rem;">Atender chamado</button>` : ''}
+            </div>
           </div>
         </div>
       `;
@@ -561,35 +919,22 @@ const TecnicoPage = {
     container.querySelectorAll('[data-open-ticket]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        this.attendTicket(btn.dataset.openTicket);
+        this.openTicketInfoModal(btn.dataset.openTicket);
+      });
+    });
+
+    container.querySelectorAll('[data-claim-ticket]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.claimTicket(btn.dataset.claimTicket);
       });
     });
 
     container.querySelectorAll('.priority-card').forEach((card) => {
       card.addEventListener('click', () => {
-        this.openResolutionModal(card.dataset.ticketId);
+        this.openTicketInfoModal(card.dataset.ticketId);
       });
     });
-  },
-
-  renderMyTickets(tickets) {
-    const container = document.getElementById('myTicketsGrid');
-    if (!container) return;
-
-    const filtered = this.filterTicketList(tickets);
-
-    if (filtered.length === 0) {
-      container.innerHTML = `
-        <div class="empty-ticket-hint">
-          <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
-          <p>Nenhum chamado encontrado com os filtros selecionados.</p>
-        </div>
-      `;
-      return;
-    }
-
-    container.innerHTML = filtered.map((ticket) => this.buildTicketCardHtml(ticket)).join('');
-    this.attachTicketCardEvents(container);
   },
 
   renderAllTickets(tickets) {
@@ -600,16 +945,38 @@ const TecnicoPage = {
 
     if (filtered.length === 0) {
       container.innerHTML = `
-        <div class="empty-ticket-hint">
-          <span class="material-symbols-outlined" aria-hidden="true">filter_list_off</span>
-          <p>Nenhum chamado corresponde aos critérios de busca.</p>
+        <div class="empty-ticket-hint" style="grid-column: 1 / -1;">
+          <span class="material-symbols-outlined" aria-hidden="true">history</span>
+          <p>Nenhum chamado registrado para consulta no momento.</p>
         </div>
       `;
       return;
     }
 
-    container.innerHTML = filtered.map((ticket) => this.buildTicketCardHtml(ticket)).join('');
-    this.attachTicketCardEvents(container);
+    const visibleTickets = filtered.slice(0, this.allTicketsLimit);
+    let html = visibleTickets.map(ticket => this.buildTicketCardHtml(ticket, true)).join('');
+
+    if (filtered.length > this.allTicketsLimit) {
+      const remaining = filtered.length - this.allTicketsLimit;
+      html += `
+        <div class="load-more-wrap" style="grid-column: 1 / -1; text-align: center; margin-top: 12px; margin-bottom: 8px;">
+          <button type="button" class="btn btn-secondary load-more-btn" id="loadMoreAllTickets" style="padding: 10px 24px; border-radius: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--text);">
+            <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+            <span>Ver mais chamados (${remaining} restantes)</span>
+          </button>
+        </div>
+      `;
+    }
+
+    container.innerHTML = html;
+
+    this.attachTicketCardEvents(container, true);
+
+    const loadMoreBtn = document.getElementById('loadMoreAllTickets');
+    loadMoreBtn?.addEventListener('click', () => {
+      this.allTicketsLimit += 4;
+      this.renderAllTickets(tickets);
+    });
   },
 
   renderReports(tickets) {
@@ -704,13 +1071,18 @@ const TecnicoPage = {
     }
   },
 
-  buildTicketCardHtml(ticket) {
+  buildTicketCardHtml(ticket, readOnly = false) {
     const statusClass = this.getStatusClass(ticket.status);
     const priorityClass = this.getPriorityClass(this.calculatePriority(ticket));
     const hasResolution = Boolean(ticket.resolutionCategory || ticket.resolutionDetails);
+    const currentUser = typeof Auth !== 'undefined' ? Auth.getCurrentUser() : null;
+    const isAssignedToMe = this.isAssignedToCurrentUser(ticket, currentUser);
+    const isAssigned = Boolean(ticket.tecnicoId || ticket.assigneeEmail || ticket.assignee || ticket.technicianName);
+    const isCompleted = ticket.status === 'Concluído' || ticket.status === 'Cancelado';
+    const assigneeName = ticket.assignee || ticket.technicianName || '';
 
     return `
-      <article class="technician-ticket-card status-border-${statusClass}" data-ticket-id="${ticket.id}">
+      <article class="technician-ticket-card status-border-${statusClass}${isCompleted ? ' completed-ticket' : ''}${readOnly ? ' read-only-ticket' : ''}" data-ticket-id="${ticket.id}">
         <header class="tech-card-header">
           <div class="tech-card-tags">
             <span class="ticket-badge-id">${ticket.id}</span>
@@ -722,22 +1094,18 @@ const TecnicoPage = {
               <span class="material-symbols-outlined" aria-hidden="true">meeting_room</span>
               ${this.escapeHtml(ticket.room)}
             </span>
+            ${readOnly ? `<span class="read-only-badge"><span class="material-symbols-outlined" aria-hidden="true">visibility_off</span> Apenas visualização</span>` : ''}
           </div>
           <span class="status ${statusClass}">${ticket.status}</span>
         </header>
 
         <div class="tech-card-body">
           <h3 class="tech-card-title">${this.escapeHtml(ticket.title)}</h3>
-          
+
           <div class="tech-card-meta">
-            <span class="meta-inline">
-              <span class="material-symbols-outlined" aria-hidden="true">person</span>
-              ${this.escapeHtml(ticket.requester || 'Solicitante')}
-            </span>
-            <span class="meta-inline">
-              <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
-              ${ticket.date} ${ticket.time ? 'às ' + ticket.time : ''}
-            </span>
+            <span class="meta-inline"><span class="material-symbols-outlined" aria-hidden="true">person</span> ${this.escapeHtml(ticket.requester || 'Solicitante')}</span>
+            <span class="meta-inline"><span class="material-symbols-outlined" aria-hidden="true">schedule</span> ${ticket.date}</span>
+            ${isAssigned ? `<span class="meta-inline" style="color: var(--primary); font-weight: 600;"><span class="material-symbols-outlined" aria-hidden="true">badge</span> ${this.escapeHtml(assigneeName)}</span>` : ''}
           </div>
 
           <div class="solicitation-preview-box">
@@ -750,78 +1118,119 @@ const TecnicoPage = {
               ? `
             <div class="resolution-preview-card">
               <div class="resolution-badge-bar">
-                <span class="funnel-cat-badge">
-                  <span class="material-symbols-outlined" aria-hidden="true">category</span>
-                  ${this.escapeHtml(ticket.resolutionCategory || 'Geral')}
-                </span>
-                ${
-                  ticket.resolutionSubcategory
-                    ? `<span class="funnel-subcat-badge">${this.escapeHtml(ticket.resolutionSubcategory)}</span>`
-                    : ''
-                }
+                <span class="funnel-cat-badge"><span class="material-symbols-outlined" aria-hidden="true">category</span> ${this.escapeHtml(ticket.resolutionCategory || 'Geral')}</span>
+                ${ticket.resolutionSubcategory ? `<span class="funnel-subcat-badge">${this.escapeHtml(ticket.resolutionSubcategory)}</span>` : ''}
               </div>
-
-              ${
-                ticket.resolutionDetails
-                  ? `
-                <div class="resolution-text-snippet">
-                  <strong>Resolução Técnica:</strong>
-                  <p>${this.escapeHtml(ticket.resolutionDetails)}</p>
-                </div>
-              `
-                  : ''
-              }
-
+              ${ticket.resolutionDetails ? `<div class="resolution-text-snippet"><strong>Resolução:</strong><p>${this.escapeHtml(ticket.resolutionDetails)}</p></div>` : ''}
               <div class="resolution-footer-tags">
-                ${
-                  ticket.resolutionTimeSpent
-                    ? `<span><span class="material-symbols-outlined" aria-hidden="true">timer</span> ${this.escapeHtml(ticket.resolutionTimeSpent)}</span>`
-                    : ''
-                }
-                ${
-                  ticket.technicianName
-                    ? `<span><span class="material-symbols-outlined" aria-hidden="true">badge</span> ${this.escapeHtml(ticket.technicianName)}</span>`
-                    : ''
-                }
-                ${
-                  ticket.resolvedAt
-                    ? `<span><span class="material-symbols-outlined" aria-hidden="true">event_available</span> ${ticket.resolvedAt}</span>`
-                    : ''
-                }
+                ${ticket.resolutionTimeSpent ? `<span><span class="material-symbols-outlined" aria-hidden="true">timer</span> ${this.escapeHtml(ticket.resolutionTimeSpent)}</span>` : ''}
+                ${ticket.resolvedAt ? `<span><span class="material-symbols-outlined" aria-hidden="true">event_available</span> ${ticket.resolvedAt}</span>` : ''}
               </div>
             </div>
           `
               : `
             <div class="pending-resolution-notice">
               <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
-              <span>Aguardando atendimento e diagnóstico do técnico</span>
+              <span>${isAssigned ? (isAssignedToMe ? 'Você assumiu. Clique em Resolver.' : `Atribuído a ${assigneeName}`) : 'Aguardando atendimento'}</span>
             </div>
           `
           }
         </div>
 
-        <footer class="tech-card-footer">
-          <button type="button" class="btn-attend-action" data-open-ticket="${ticket.id}">
-            <span class="material-symbols-outlined" aria-hidden="true">build_circle</span>
-            <span>${ticket.status === 'Concluído' ? 'Ver / Editar Resolução' : 'Atender Chamado'}</span>
-          </button>
+        <footer class="tech-card-footer" style="display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);">
+          ${
+            isCompleted
+              ? `
+            <button type="button" class="btn btn-primary btn-sm" data-download-pdf="${ticket.id}" style="padding: 6px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; background: var(--primary); color: white; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+              <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 16px;">download</span> Baixar Relatório PDF
+            </button>
+            `
+              : readOnly
+              ? `
+            <button type="button" class="btn btn-secondary btn-sm" data-open-ticket="${ticket.id}" style="padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+              <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 16px;">visibility</span> Ver Ficha
+            </button>
+            `
+              : ticket.status === 'Em espera' || ticket.status === 'Aberto'
+              ? `
+            <button type="button" class="btn btn-secondary btn-sm" data-open-ticket="${ticket.id}" style="padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+              <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 16px;">visibility</span> Ver Ficha
+            </button>
+            ${!isAssigned
+              ? `<button type="button" class="btn btn-primary btn-sm" data-claim-ticket="${ticket.id}" style="padding: 6px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"><span class="material-symbols-outlined" aria-hidden="true" style="font-size: 16px;">assignment_ind</span> Atender chamado</button>`
+              : isAssignedToMe
+                ? `<button type="button" class="btn-attend-action" data-resolve-ticket="${ticket.id}" style="padding: 6px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; background: var(--primary); color: white; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"><span class="material-symbols-outlined" aria-hidden="true" style="font-size: 16px;">build_circle</span> Continuar atendimento</button>`
+                : ''}
+            `
+              : `
+            <button type="button" class="btn btn-secondary btn-sm" data-open-ticket="${ticket.id}" style="padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+              <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 16px;">visibility</span> Ver Ficha
+            </button>
+            ${isAssignedToMe
+              ? `<button type="button" class="btn-attend-action" data-resolve-ticket="${ticket.id}" style="padding: 6px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; background: var(--primary); color: white; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"><span class="material-symbols-outlined" aria-hidden="true" style="font-size: 16px;">build_circle</span> Finalizar chamado</button>`
+              : ''}
+            `
+          }
         </footer>
       </article>
     `;
   },
 
-  attachTicketCardEvents(container) {
+  attachTicketCardEvents(container, readOnly = false) {
     container.querySelectorAll('[data-open-ticket]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        this.attendTicket(btn.dataset.openTicket);
+        if (readOnly) {
+          this.openTicketInfoModal(btn.dataset.openTicket);
+        } else {
+          this.attendTicket(btn.dataset.openTicket);
+        }
+      });
+    });
+
+    if (!readOnly) {
+      container.querySelectorAll('[data-resolve-ticket]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.openResolutionModal(btn.dataset.resolveTicket);
+        });
+      });
+
+      container.querySelectorAll('[data-claim-ticket]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.claimTicket(btn.dataset.claimTicket);
+        });
+      });
+    }
+
+    container.querySelectorAll('[data-download-pdf]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const tid = btn.dataset.downloadPdf;
+        const t = this.getTicketById(tid);
+        if (t) this.generateTicketPDF(t);
       });
     });
 
     container.querySelectorAll('.technician-ticket-card').forEach((card) => {
       card.addEventListener('click', (e) => {
         if (e.target.closest('button')) return;
-        this.openResolutionModal(card.dataset.ticketId);
+        const ticketId = card.dataset.ticketId;
+        const ticket = this.getTicketById(ticketId);
+        if (!ticket) return;
+        const statusLower = (ticket.status || '').toLowerCase();
+        if (statusLower === 'concluído' || statusLower === 'concluido' || statusLower === 'cancelado') {
+          this.generateTicketPDF(ticket);
+        } else if (ticket.status === 'Em espera' || ticket.status === 'Aberto') {
+          if (readOnly) {
+            this.openTicketInfoModal(ticketId);
+          } else {
+            this.openWaitingModal(ticketId);
+          }
+        } else {
+          this.openTicketInfoModal(ticketId);
+        }
       });
     });
   },
@@ -833,7 +1242,7 @@ const TecnicoPage = {
       }
 
       if (this.currentCategoryFilter !== 'Todas') {
-        const cat = ticket.resolutionCategory || ticket.type || '';
+        const cat = this.normalizeCategory(ticket.resolutionCategory || ticket.type || '');
         if (!cat.toLowerCase().includes(this.currentCategoryFilter.toLowerCase())) {
           return false;
         }
@@ -864,7 +1273,11 @@ const TecnicoPage = {
         document.querySelectorAll('.filter-tab').forEach((t) => t.classList.remove('active'));
         tab.classList.add('active');
         this.currentFilter = tab.dataset.filter || 'Todos';
-        this.renderMyTickets(this.getTickets());
+        this.myTicketsLimit = 4;
+        this.allTicketsLimit = 4;
+        this.availableTicketsLimit = 4;
+        this.othersTicketsLimit = 4;
+        this.renderCurrentSubTab(this.getTickets());
         this.renderAllTickets(this.getTickets());
       });
     });
@@ -872,14 +1285,22 @@ const TecnicoPage = {
     const catSelect = document.getElementById('filterCategorySelect');
     catSelect?.addEventListener('change', (e) => {
       this.currentCategoryFilter = e.target.value;
-      this.renderMyTickets(this.getTickets());
+      this.myTicketsLimit = 4;
+      this.allTicketsLimit = 4;
+      this.availableTicketsLimit = 4;
+      this.othersTicketsLimit = 4;
+      this.renderCurrentSubTab(this.getTickets());
       this.renderAllTickets(this.getTickets());
     });
 
     const searchInput = document.getElementById('ticketSearchInput');
     searchInput?.addEventListener('input', (e) => {
       this.searchQuery = e.target.value.trim();
-      this.renderMyTickets(this.getTickets());
+      this.myTicketsLimit = 4;
+      this.allTicketsLimit = 4;
+      this.availableTicketsLimit = 4;
+      this.othersTicketsLimit = 4;
+      this.renderCurrentSubTab(this.getTickets());
       this.renderAllTickets(this.getTickets());
     });
   },
@@ -899,6 +1320,14 @@ const TecnicoPage = {
 
     closeBtn?.addEventListener('click', () => this.closeResolutionModal());
     cancelBtn?.addEventListener('click', () => this.closeResolutionModal());
+
+    const exportPdfBtn = document.getElementById('exportPdfBtn');
+    exportPdfBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.exportCurrentTicketToPDF();
+    });
+
     overlay?.addEventListener('click', (e) => {
       if (e.target === overlay) this.closeResolutionModal();
     });
@@ -915,7 +1344,6 @@ const TecnicoPage = {
         btn.classList.add('active');
         const status = btn.dataset.status;
         if (statusInput) statusInput.value = status;
-        this.updateResolutionRequiredFields(status);
         this.updateModalStatusBadge(status);
       });
     });
@@ -1010,7 +1438,7 @@ const TecnicoPage = {
     subcategorySelect.classList.add('pulse-highlight');
   },
 
-  async attendTicket(ticketId) {
+  attendTicket(ticketId) {
     const ticket = this.getTicketById(ticketId);
     if (!ticket) {
       Toast.error('Chamado não encontrado.');
@@ -1018,21 +1446,161 @@ const TecnicoPage = {
     }
 
     if (ticket.status === 'Em espera' || ticket.status === 'Aberto') {
-      const saved = await this.updateTicket(ticketId, { status: 'Em andamento' });
-      if (!saved) {
-        Toast.error('Não foi possível iniciar o atendimento.');
-        return;
-      }
-      Toast.success('Chamado ' + ticket.id + ' colocado em andamento.');
+      this.openWaitingModal(ticketId);
+    } else {
+      this.openTicketInfoModal(ticketId);
+    }
+  },
+
+  openTicketInfoModal(ticketId) {
+    const ticket = this.getTicketById(ticketId);
+    if (!ticket) {
+      Toast.error('Chamado não encontrado.');
+      return;
+    }
+    this.activeInfoTicketId = ticket.id;
+
+    document.getElementById('ticketInfoModalTicketId').textContent = ticket.id;
+    document.getElementById('ticketInfoModalTitleText').textContent = ticket.title;
+    document.getElementById('ticketInfoModalRequester').textContent = ticket.requester || 'Professor(a)';
+    document.getElementById('ticketInfoModalRoom').textContent = ticket.room || 'Ambiente';
+    document.getElementById('ticketInfoModalDate').textContent = (ticket.date || '') + (ticket.time ? ' às ' + ticket.time : '');
+
+    const typeEl = document.getElementById('ticketInfoModalType');
+    if (typeEl) {
+      typeEl.textContent = ticket.category || ticket.type || 'Geral';
     }
 
-    this.openResolutionModal(ticketId);
+    const priority = this.calculatePriority(ticket);
+    const priorityPill = document.getElementById('ticketInfoModalPriority');
+    if (priorityPill) {
+      priorityPill.textContent = this.getPriorityLabel(priority);
+      priorityPill.className = 'priority-pill ' + this.getPriorityClass(priority);
+    }
+
+    document.getElementById('ticketInfoModalDescription').textContent = ticket.description || 'Sem descrição fornecida.';
+
+    this.showTicketPhoto(ticket, 'ticketInfoModalPhotoWrap', 'ticketInfoModalPhoto', 'ticketInfoModalPhotoMessage');
+
+    const overlay = document.getElementById('ticketInfoModalOverlay');
+    const pdfBtn = document.getElementById('ticketInfoDownloadPdfBtn');
+    if (pdfBtn) {
+      if (ticket.status === 'Concluído') {
+        pdfBtn.style.display = 'inline-flex';
+        pdfBtn.onclick = () => {
+          this.closeTicketInfoModal();
+          this.generateTicketPDF(ticket);
+        };
+      } else {
+        pdfBtn.style.display = 'none';
+        pdfBtn.onclick = null;
+      }
+    }
+
+    overlay?.classList.add('open');
+    overlay?.setAttribute('aria-hidden', 'false');
+  },
+
+  closeTicketInfoModal() {
+    const overlay = document.getElementById('ticketInfoModalOverlay');
+    overlay?.classList.remove('open');
+    overlay?.setAttribute('aria-hidden', 'true');
+    this.activeInfoTicketId = null;
+  },
+
+  bindTicketInfoModal() {
+    const overlay = document.getElementById('ticketInfoModalOverlay');
+    const closeBtn = document.getElementById('closeTicketInfoModalBtn');
+    const closeBtn2 = document.getElementById('closeTicketInfoBtn');
+
+    closeBtn?.addEventListener('click', () => this.closeTicketInfoModal());
+    closeBtn2?.addEventListener('click', () => this.closeTicketInfoModal());
+    overlay?.addEventListener('click', (e) => {
+      if (e.target === overlay) this.closeTicketInfoModal();
+    });
+  },
+
+  openWaitingModal(ticketId) {
+    const ticket = this.getTicketById(ticketId);
+    if (!ticket) {
+      Toast.error('Chamado não encontrado.');
+      return;
+    }
+    this.activeWaitingTicketId = ticket.id;
+
+    document.getElementById('waitingModalTicketId').textContent = ticket.id;
+    document.getElementById('waitingModalTitleText').textContent = ticket.title;
+    document.getElementById('waitingModalRequester').textContent = ticket.requester || 'Professor(a)';
+    document.getElementById('waitingModalRoom').textContent = ticket.room || 'Ambiente';
+    document.getElementById('waitingModalDate').textContent = (ticket.date || '') + (ticket.time ? ' às ' + ticket.time : '');
+
+    const priority = this.calculatePriority(ticket);
+    const priorityPill = document.getElementById('waitingModalPriority');
+    if (priorityPill) {
+      priorityPill.textContent = this.getPriorityLabel(priority);
+      priorityPill.className = 'priority-pill ' + this.getPriorityClass(priority);
+    }
+
+    document.getElementById('waitingModalDescription').textContent = ticket.description || 'Sem descrição fornecida.';
+
+    this.showTicketPhoto(ticket, 'waitingModalPhotoWrap', 'waitingModalPhoto', 'waitingModalPhotoMessage');
+
+    const overlay = document.getElementById('waitingModalOverlay');
+    overlay?.classList.add('open');
+    overlay?.setAttribute('aria-hidden', 'false');
+  },
+
+  closeWaitingModal() {
+    const overlay = document.getElementById('waitingModalOverlay');
+    overlay?.classList.remove('open');
+    overlay?.setAttribute('aria-hidden', 'true');
+    this.activeWaitingTicketId = null;
+  },
+
+  bindWaitingModal() {
+    const overlay = document.getElementById('waitingModalOverlay');
+    const closeBtn = document.getElementById('closeWaitingModalBtn');
+    const closeBtn2 = document.getElementById('closeWaitingBtn');
+    const acceptBtn = document.getElementById('acceptWaitingTicketBtn');
+
+    closeBtn?.addEventListener('click', () => this.closeWaitingModal());
+    closeBtn2?.addEventListener('click', () => this.closeWaitingModal());
+    overlay?.addEventListener('click', (e) => {
+      if (e.target === overlay) this.closeWaitingModal();
+    });
+
+    acceptBtn?.addEventListener('click', () => {
+      if (!this.activeWaitingTicketId) return;
+      const tid = this.activeWaitingTicketId;
+      this.closeWaitingModal();
+      this.claimTicket(tid);
+    });
   },
 
   openResolutionModal(ticketId) {
     const ticket = this.getTicketById(ticketId);
     if (!ticket) {
       Toast.error('Chamado não encontrado.');
+      return;
+    }
+
+    // Bloquear edição de chamados concluídos/cancelados
+    const isCompleted = ticket.status === 'Concluído' || ticket.status === 'Cancelado';
+    if (isCompleted) {
+      Toast.warning('Chamados concluídos ou cancelados não podem ser editados. Apenas visualização e download do relatório.');
+      // Open in read-only mode - could redirect to info modal instead
+      this.openTicketInfoModal(ticketId);
+      return;
+    }
+
+    const user = Auth.getCurrentUser();
+    if (!this.isAssignedToCurrentUser(ticket, user)) {
+      if (!ticket.assigneeEmail && !ticket.assignee && !ticket.technicianName &&
+          (ticket.status === 'Em espera' || ticket.status === 'Aberto')) {
+        this.openWaitingModal(ticketId);
+      } else {
+        Toast.warning('Assuma o chamado antes de registrar o atendimento.');
+      }
       return;
     }
 
@@ -1046,46 +1614,11 @@ const TecnicoPage = {
     document.getElementById('modalTicketPriority').textContent = (ticket.priority || 'Média') + ' prioridade';
     document.getElementById('modalTicketDescription').textContent = ticket.description || 'Sem descrição fornecida pelo solicitante.';
 
-    const photoWrap = document.getElementById('modalTicketPhotoWrap');
-    const photoImg = document.getElementById('modalTicketPhoto');
-    const photoMessage = document.getElementById('modalTicketPhotoMessage');
-    if (ticket.photoPath && ticket.dbId && photoWrap && photoImg) {
-      photoImg.hidden = true;
-      photoImg.removeAttribute('src');
-      if (photoMessage) photoMessage.textContent = 'Carregando fotografia...';
-      photoWrap.style.display = 'block';
-      TicketPhotoApi.getSignedPhoto(ticket.dbId).then((result) => {
-        if (this.activeEditingTicketId !== ticket.id) return;
-        photoImg.src = result.url;
-        photoImg.hidden = false;
-        if (photoMessage) photoMessage.hidden = true;
-      }).catch((error) => {
-        if (this.activeEditingTicketId !== ticket.id) return;
-        photoImg.removeAttribute('src');
-        photoImg.hidden = true;
-        if (photoMessage) {
-          photoMessage.hidden = false;
-          photoMessage.textContent = error.message || 'Não foi possível carregar a fotografia. Reabra o chamado para tentar novamente.';
-        }
-      });
-      photoImg.onerror = () => {
-        photoImg.removeAttribute('src');
-        photoImg.hidden = true;
-        if (photoMessage) {
-          photoMessage.hidden = false;
-          photoMessage.textContent = 'O acesso temporário à fotografia expirou. Reabra o chamado para tentar novamente.';
-        }
-      };
-    } else if (photoWrap) {
-      photoImg?.removeAttribute('src');
-      if (photoMessage) photoMessage.textContent = 'Este chamado não possui fotografia anexada.';
-      photoWrap.style.display = 'none';
-    }
+    this.showTicketPhoto(ticket, 'modalTicketPhotoWrap', 'modalTicketPhoto', 'modalTicketPhotoMessage');
 
     const currentStatus = ticket.status || 'Em andamento';
     const statusInput = document.getElementById('selectedStatusInput');
     if (statusInput) statusInput.value = currentStatus;
-    this.updateResolutionRequiredFields(currentStatus);
 
     document.querySelectorAll('.status-segment, .status-option-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.status === currentStatus);
@@ -1098,10 +1631,13 @@ const TecnicoPage = {
       categorySelect.value = detectedCategory;
     }
 
-    const detectedGroup = this.RESOLUTION_FUNNEL[detectedCategory]?.groups?.find((group) =>
-      group.options?.some((option) => option.label === ticket.resolutionSubcategory || option.id === ticket.resolutionSubcategory)
-    )?.group || '';
+    const detectedGroup = (ticket.resolutionAction || '') ||
+      (this.RESOLUTION_FUNNEL[detectedCategory]?.groups?.find((group) =>
+        group.options?.some((option) => option.label === ticket.resolutionSubcategory || option.id === ticket.resolutionSubcategory)
+      )?.group) || '';
+    const actionSelect = document.getElementById('resolutionActionSelect');
     this.populateActionGroups(detectedCategory, detectedGroup);
+    if (actionSelect) actionSelect.value = detectedGroup;
     this.populateSubcategories(detectedCategory, detectedGroup, ticket.resolutionSubcategory || '');
 
     const timeSpentSelect = document.getElementById('resolutionTimeSpent');
@@ -1131,14 +1667,14 @@ const TecnicoPage = {
     const overlay = document.getElementById('resolutionModalOverlay');
     overlay?.classList.add('open');
     overlay?.setAttribute('aria-hidden', 'false');
-    const modalBody = overlay?.querySelector('.modal-body-scrollable');
-    if (modalBody) modalBody.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
   },
 
   closeResolutionModal() {
     const overlay = document.getElementById('resolutionModalOverlay');
     overlay?.classList.remove('open');
     overlay?.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
     this.activeEditingTicketId = null;
     document.getElementById('technicianResolutionForm')?.reset();
 
@@ -1172,19 +1708,10 @@ const TecnicoPage = {
   resetModalStatus() {
     const statusInput = document.getElementById('selectedStatusInput');
     if (statusInput) statusInput.value = 'Em andamento';
-    this.updateResolutionRequiredFields('Em andamento');
     document.querySelectorAll('.status-segment, .status-option-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.status === 'Em andamento');
     });
     this.updateModalStatusBadge('Em andamento');
-  },
-
-  updateResolutionRequiredFields(status) {
-    const required = status === 'Concluído';
-    ['resolutionCategorySelect', 'resolutionSubcategorySelect', 'resolutionDetailsTextarea'].forEach((id) => {
-      const field = document.getElementById(id);
-      if (field) field.required = required;
-    });
   },
 
   updateModalStatusBadge(status) {
@@ -1201,9 +1728,20 @@ const TecnicoPage = {
       return;
     }
 
-    const ticket = this.getTicketById(this.activeEditingTicketId);
+    const ticketId = this.activeEditingTicketId;
+    const ticket = this.getTicketById(ticketId);
     if (!ticket) {
       Toast.error('Chamado não localizado.');
+      return;
+    }
+
+    const currentUser = Auth.getCurrentUser();
+    if (!this.isAssignedToCurrentUser(ticket, currentUser)) {
+      Toast.warning('O chamado não está mais atribuído a você. Atualize a fila antes de continuar.');
+      return;
+    }
+    if (ticket.status === 'Concluído' || ticket.status === 'Cancelado') {
+      Toast.warning('Este chamado já foi encerrado.');
       return;
     }
 
@@ -1220,30 +1758,74 @@ const TecnicoPage = {
       Toast.warning('Para concluir o chamado, selecione o domínio, a ação, a visão detalhada e informe os detalhes da resolução.');
       return;
     }
+    if (newStatus === 'Concluído' && ticket.status !== 'Em andamento') {
+      Toast.warning('O chamado precisa estar em andamento antes de ser concluído.');
+      return;
+    }
 
-    const currentUser = Auth.getCurrentUser();
-    const technicianName = currentUser?.name || 'Técnico';
-    const now = new Date();
-    const formattedDate = now.toLocaleDateString('pt-BR') + ' ' + now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+    if (newStatus === 'Concluído' &&
+        !window.confirm('Confirma a conclusão deste chamado? Esta ação encerrará o atendimento.')) {
+      return;
+    }
 
-    const updated = await this.updateTicket(this.activeEditingTicketId, {
-      status: newStatus,
-      resolutionCategory: category,
-      resolutionSubcategory: subcategory,
-      resolutionTimeSpent: timeSpent,
-      resolutionParts: parts,
-      resolutionDetails: details,
-      resolutionUserNote: userNote,
-      technicianName: technicianName,
-      resolvedAt: newStatus === 'Concluído' ? formattedDate : (ticket.resolvedAt || '')
-    });
+    const submitButton = form.querySelector('button[type="submit"]');
+    if (submitButton?.disabled) return;
+    if (submitButton) submitButton.disabled = true;
 
-    if (updated) {
+    try {
+      if (newStatus === 'Concluído') {
+        await Tickets.resolve(ticketId, {
+          category,
+          action,
+          subcategory,
+          timeSpent,
+          parts,
+          details,
+          userNote
+        }, currentUser);
+      } else {
+        await Tickets.mutate(ticketId, current => {
+          const eventType = newStatus === 'Cancelado' ? 'cancelled' : 'status_changed';
+          const eventMessage = newStatus === current.status
+            ? 'Atendimento atualizado'
+            : `Status alterado para ${newStatus}`;
+          const resolution = {
+            ...current.resolution,
+            category: category || current.resolutionCategory || current.resolution?.category || '',
+            action: action || current.resolutionAction || current.resolution?.action || '',
+            subcategory: subcategory || current.resolutionSubcategory || current.resolution?.subcategory || '',
+            timeSpent: timeSpent || current.resolutionTimeSpent || current.resolution?.timeSpent || '',
+            parts: parts || current.resolutionParts || current.resolution?.parts || '',
+            details: details || current.resolutionDetails || current.resolution?.details || '',
+            userNote: userNote || current.resolutionUserNote || current.resolution?.userNote || ''
+          };
+
+          return {
+            ...current,
+            status: newStatus,
+            assignee: current.assignee || currentUser.name || 'Técnico',
+            assigneeEmail: current.assigneeEmail || currentUser.email || '',
+            technicianName: currentUser.name || current.technicianName,
+            resolution,
+            resolutionCategory: resolution.category,
+            resolutionAction: resolution.action,
+            resolutionSubcategory: resolution.subcategory,
+            resolutionTimeSpent: resolution.timeSpent,
+            resolutionParts: resolution.parts,
+            resolutionDetails: resolution.details,
+            resolutionUserNote: resolution.userNote,
+            history: [...current.history, Tickets.event(eventType, eventMessage, currentUser)]
+          };
+        });
+      }
+
       this.closeResolutionModal();
       this.renderAllSections();
-      Toast.success('Chamado ' + this.activeEditingTicketId + ' atualizado com sucesso (' + newStatus + ')!');
-    } else {
-      Toast.error('Erro ao salvar as informações do chamado.');
+      Toast.success(`Chamado ${ticketId} atualizado com sucesso (${newStatus})!`);
+    } catch (error) {
+      Toast.error(error.message || 'Erro ao salvar as informações do chamado.');
+    } finally {
+      if (submitButton) submitButton.disabled = false;
     }
   },
 
@@ -1286,5 +1868,257 @@ const TecnicoPage = {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  },
+
+  /* ============================================================
+     PDF Report Generation
+     Emits a complete ticket resolution report as a PDF.
+     Uses html2canvas + jsPDF (loaded via CDN in tecnico.html).
+     ============================================================ */
+  exportCurrentTicketToPDF() {
+    if (!this.activeEditingTicketId) {
+      Toast.warning("Nenhum chamado selecionado para exportar.");
+      return;
+    }
+    const ticket = this.getTicketById(this.activeEditingTicketId);
+    if (!ticket) {
+      Toast.error("Chamado não encontrado.");
+      return;
+    }
+
+    const merged = this.mergeFormIntoTicket(ticket);
+    this.generateTicketPDF(merged);
+  },
+
+  mergeFormIntoTicket(ticket) {
+    const category = document.getElementById('resolutionCategorySelect')?.value || ticket.resolutionCategory || '';
+    const action = document.getElementById('resolutionActionSelect')?.value || ticket.resolutionAction || '';
+    const subcategory = document.getElementById('resolutionSubcategorySelect')?.value || ticket.resolutionSubcategory || '';
+    const timeSpent = document.getElementById('resolutionTimeSpent')?.value || ticket.resolutionTimeSpent || '';
+    const parts = (document.getElementById('resolutionParts')?.value.trim()) || ticket.resolutionParts || '';
+    const details = (document.getElementById('resolutionDetailsTextarea')?.value.trim()) || ticket.resolutionDetails || '';
+    const userNote = (document.getElementById('resolutionUserNote')?.value.trim()) || ticket.resolutionUserNote || '';
+    const status = document.getElementById('selectedStatusInput')?.value || ticket.status || '';
+    const technicianName = ticket.technicianName || Auth.getCurrentUser()?.name || "Técnico";
+
+    return {
+      ...ticket,
+      status,
+      resolutionCategory: category,
+      resolutionAction: action,
+      resolutionSubcategory: subcategory,
+      resolutionTimeSpent: timeSpent,
+      resolutionParts: parts,
+      resolutionDetails: details,
+      resolutionUserNote: userNote,
+      technicianName
+    };
+  },
+
+  buildTicketReportHtml(ticket) {
+    const priority = this.calculatePriority(ticket);
+    const priorityLabel = this.getPriorityLabel(priority);
+    const openedDate = (ticket.date || "—") + (ticket.time ? " às " + ticket.time : "");
+    const resolvedAt = ticket.resolvedAt || "—";
+    const requester = ticket.requester || "Solicitante";
+    const room = ticket.room || "Ambiente não informado";
+    const ticketType = ticket.type || "Geral";
+    const category = ticket.resolutionCategory || ticketType || "—";
+    const action = ticket.resolutionAction || "—";
+    const subcategory = ticket.resolutionSubcategory || "—";
+    const timeSpent = ticket.resolutionTimeSpent || "Não informado";
+    const parts = ticket.resolutionParts || "Nenhuma peça utilizada.";
+    const details = ticket.resolutionDetails || "Sem detalhes de resolução registrados.";
+    const userNote = ticket.resolutionUserNote || "Nenhuma mensagem para o solicitante.";
+    const photoNote = ticket.photoPath ? "Anexo fotográfico: presente" : "Anexo fotográfico: sem anexo";
+    const technicianName = ticket.technicianName || "—";
+    const generatedAt = new Date().toLocaleString('pt-BR', {
+      day: "2-digit", month: "2-digit", year: "numeric",
+      hour: "2-digit", minute: "2-digit"
+    });
+    const id = ticket.id || "—";
+    const e = (s) => this.escapeHtml(s);
+
+    return `
+      <div class="pdf-report">
+        <header class="pdf-header">
+          <div class="pdf-header-left">
+            <div class="pdf-vendor">iHelpy</div>
+            <div class="pdf-report-title">Relatório de Atendimento Técnico</div>
+            <div class="pdf-meta-sub">Sistema de Help Desk Escolar</div>
+          </div>
+          <div class="pdf-header-right">
+            <div class="pdf-call-id">CHAMADO Nº ${e(id)}</div>
+          </div>
+        </header>
+        <hr class="pdf-rule">
+
+        <section class="pdf-section">
+          <div class="pdf-section-title">1. DADOS DO CHAMADO</div>
+          <table class="pdf-table">
+            <tbody>
+              <tr class="pdf-row"><td class="pdf-cell-full"><span class="pdf-lbl">Título do chamado</span><span class="pdf-val">${e(ticket.title || "—")}</span></td></tr>
+              <tr class="pdf-row">
+                <td><span class="pdf-lbl">Status atual</span><span class="pdf-val">${e(ticket.status || "Em andamento")}</span></td>
+                <td><span class="pdf-lbl">Prioridade calculada</span><span class="pdf-val pdf-priority-${priorityLabel}">${e(priorityLabel)}</span></td>
+              </tr>
+              <tr class="pdf-row">
+                <td><span class="pdf-lbl">Categoria</span><span class="pdf-val">${e(category)}</span></td>
+                <td><span class="pdf-lbl">Sala / Local</span><span class="pdf-val">${e(room)}</span></td>
+              </tr>
+              <tr class="pdf-row">
+                <td><span class="pdf-lbl">Solicitante</span><span class="pdf-val">${e(requester)}</span></td>
+                <td><span class="pdf-lbl">Aberto em</span><span class="pdf-val">${e(openedDate)}</span></td>
+              </tr>
+              <tr class="pdf-row"><td class="pdf-cell-full"><span class="pdf-lbl">Concluído em</span><span class="pdf-val">${e(resolvedAt)}</span></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="pdf-section">
+          <div class="pdf-section-title">2. DESCRIÇÃO DO PROBLEMA RELATADO</div>
+          <div class="pdf-callout">
+            <div class="pdf-callout-text">${e(ticket.description || "Sem descrição detalhada fornecida pelo solicitante.")}</div>
+          </div>
+          <div class="pdf-meta-line">${photoNote} · Tipo de chamado: ${e(ticketType)}</div>
+        </section>
+
+        <section class="pdf-section">
+          <div class="pdf-section-title">3. RESOLUÇÃO TÉCNICA APLICADA</div>
+          <table class="pdf-table">
+            <tbody>
+              <tr class="pdf-row">
+                <td><span class="pdf-lbl">Domínio principal</span><span class="pdf-val">${e(category)}</span></td>
+                <td><span class="pdf-lbl">Ação específica</span><span class="pdf-val">${e(action)}</span></td>
+              </tr>
+              <tr class="pdf-row">
+                <td><span class="pdf-lbl">Visão detalhada</span><span class="pdf-val">${e(subcategory)}</span></td>
+                <td><span class="pdf-lbl">Tempo de atendimento</span><span class="pdf-val">${e(timeSpent)}</span></td>
+              </tr>
+              <tr class="pdf-row"><td class="pdf-cell-full"><span class="pdf-lbl">Peças utilizadas</span><span class="pdf-val">${e(parts)}</span></td></tr>
+            </tbody>
+          </table>
+          <div class="pdf-observation">
+            <div class="pdf-observation-text">${e(details)}</div>
+          </div>
+        </section>
+
+        <section class="pdf-section">
+          <div class="pdf-section-title">4. MENSAGEM DE ENTREGA AO SOLICITANTE</div>
+          <div class="pdf-callout">
+            <div class="pdf-callout-text">${e(userNote)}</div>
+          </div>
+        </section>
+
+        <div class="pdf-signature-bar">
+          <div class="pdf-sig">
+            <span class="pdf-sig-label">Técnico responsável</span>
+            <span class="pdf-sig-value">${e(technicianName)}</span>
+          </div>
+          <div class="pdf-sig">
+            <span class="pdf-sig-label">Data de emissão</span>
+            <span class="pdf-sig-value">${e(generatedAt)}</span>
+          </div>
+          <div class="pdf-sig">
+            <span class="pdf-sig-label">Número do chamado</span>
+            <span class="pdf-sig-value">${e(id)}</span>
+          </div>
+        </div>
+
+        <hr class="pdf-rule">
+        <footer class="pdf-footer">
+          <span>iHelpy — Sistema de Help Desk Escolar</span>
+          <span class="pdf-footer-right">Gerado em: ${e(generatedAt)} · CHAMADO ${e(id)}</span>
+        </footer>
+      </div>
+    `;
+  },
+
+  generateTicketPDF(ticket) {
+    const pdfBtn = document.getElementById('exportPdfBtn');
+    const setBusy = (busy) => {
+      if (pdfBtn) {
+        pdfBtn.disabled = busy;
+        pdfBtn.classList.toggle("exporting", busy);
+      }
+    };
+    setBusy(true);
+
+    const reportHtml = this.buildTicketReportHtml(ticket);
+    const container = document.createElement("div");
+    container.id = "ticket-report-pdf";
+    container.innerHTML = reportHtml;
+    Object.assign(container.style, {
+      position: "absolute",
+      left: "-9999px",
+      top: "0px",
+      width: "794px",
+      background: "#ffffff",
+      margin: "0",
+      padding: "0"
+    });
+    document.body.appendChild(container);
+
+    if (!window.html2canvas) {
+      Toast.error("Falha ao carregar o gerador de PDF.");
+      document.body.removeChild(container);
+      setBusy(false);
+      return;
+    }
+
+    html2canvas(container, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: "#ffffff",
+      logging: false,
+      windowWidth: 794,
+      windowHeight: container.scrollHeight
+    })
+      .then((canvas) => {
+        this.savePdfFromCanvas(canvas, ticket.id);
+      })
+      .catch((err) => {
+        console.error("Falha ao gerar PDF:", err);
+        Toast.error("Não foi possível gerar o PDF do chamado.");
+      })
+      .finally(() => {
+        document.body.removeChild(container);
+        setBusy(false);
+      });
+  },
+
+  savePdfFromCanvas(canvas, ticketId) {
+    if (!window.jspdf) {
+      Toast.error("Falha ao carregar a biblioteca de PDF.");
+      return;
+    }
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF("p", "pt", "a4");
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const imgWidth = pageWidth;
+    const marginLeft = 0;
+
+    const imgData = canvas.toDataURL("image/jpeg", 0.92);
+    const imgProps = pdf.getImageProperties(imgData);
+    const ratio = imgProps.height / imgProps.width;
+    const imgHeight = imgWidth * ratio;
+
+    let heightLeft = imgHeight;
+    let position = 0;
+
+    pdf.addImage(imgData, "JPEG", marginLeft, position, imgWidth, imgHeight);
+    heightLeft -= pageHeight;
+
+    while (heightLeft > 0) {
+      position = heightLeft - imgHeight;
+      pdf.addPage();
+      pdf.addImage(imgData, "JPEG", marginLeft, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+    }
+
+    const safeId = (ticketId || "chamado").replace(/[^a-zA-Z0-9]/g, "");
+    pdf.save("CHAMADO_" + safeId + "_iHelpy.pdf");
+    Toast.success("PDF do chamado " + (ticketId || "") + " gerado com sucesso.");
   }
 };

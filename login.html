@@ -2,39 +2,36 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0ea5ff" />
     <title>iHelpy | Login</title>
-    <meta
-      name="description"
-      content="Acesse o sistema privado iHelpy da sua escola."
-    />
+    <link rel="icon" type="image/png" href="img/512.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/legacy/styles.css" />
+    <link rel="stylesheet" href="css/shared/mobile-public.css" />
   </head>
   <body class="login-page">
     <div class="login-shell">
       <aside class="login-visual" aria-label="Área promocional de login">
         <div class="login-visual-inner">
           <div class="login-copy">
-            <p class="login-kicker">Acesso privado</p>
-            <h1>Suporte escolar em um só lugar.</h1>
+            <p class="login-kicker">Você pode facilmente</p>
+            <h1>Organizar seu trabalho<br />com iHelpy</h1>
           </div>
-
-          
         </div>
       </aside>
 
       <main class="login-panel">
         <div class="login-form-wrap">
-          <h2>Acesse o iHelpy</h2>
+          <h2>Comece agora</h2>
           <p class="login-subtitle">Faça login na sua conta para continuar.</p>
 
-          <form class="login-form" action="#" method="post">
+          <form class="login-form" id="loginForm" action="#" method="post">
             <div class="login-field">
               <label for="email">E-mail corporativo</label>
               <input id="email" name="email" type="email" autocomplete="username" required placeholder="seuemail@empresa.com" />
@@ -48,11 +45,12 @@
               </div>
             </div>
 
+            <a class="forgot-password-link" href="recuperar-senha.html">Esqueceu sua senha?</a>
             <button class="login-submit" type="submit">Entrar</button>
           </form>
 
-          <p class="signup-text"><a href="recuperar-senha.html">Esqueci minha senha</a></p>
-          <button class="support-btn" type="button" onclick="window.location.href='mailto:suporte@helpium.com?subject=Solicita%C3%A7%C3%A3o%20de%20suporte'">
+          <p id="loginFeedback" class="form-feedback" role="status" aria-live="polite"></p>
+          <button class="support-btn" type="button" onclick="window.location.href='landing-page.html#contato'">
             Entrar em contato com o suporte
           </button>
         </div>
@@ -62,37 +60,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
     <script src="js/core/firebase.js"></script>
-    <script>
-      const passwordInput = document.getElementById('password');
-      const toggleButton = document.querySelector('.password-toggle');
-
-      toggleButton.addEventListener('click', () => {
-        const isHidden = passwordInput.type === 'password';
-        passwordInput.type = isHidden ? 'text' : 'password';
-        toggleButton.textContent = isHidden ? '◉' : '◌';
-        toggleButton.setAttribute('aria-label', isHidden ? 'Ocultar senha' : 'Mostrar senha');
-      });
-
-      const form = document.querySelector('.login-form');
-      form.addEventListener('submit', async function (event) {
-        event.preventDefault();
-
-        const email = document.getElementById('email').value.trim();
-        const password = document.getElementById('password').value;
-        try {
-          const user = await FirebaseDB.login(email, password);
-          if (user.role === 'professor') window.location.href = 'dashboard/professor.html';
-          else if (user.role === 'tecnico') window.location.href = 'dashboard/tecnico.html';
-          else if (user.role === 'direcao') window.location.href = 'dashboard/direcao.html';
-          else throw new Error('O perfil desta conta não é reconhecido.');
-        } catch (error) {
-          alert(error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found'
-            ? 'E-mail ou senha inválidos.'
-            : error.message || 'Não foi possível entrar. Verifique sua conexão e tente novamente.');
-        }
-      });
-    </script>
+    <script src="js/pages/login.js"></script>
   </body>
 </html>

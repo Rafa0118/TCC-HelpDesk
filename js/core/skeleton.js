@@ -1,5 +1,5 @@
 /* ============================================
-   iHelpy - Skeleton Loading
+   HELPIUM - Skeleton Loading
    ============================================ */
 
 const SkeletonLoader = (() => {

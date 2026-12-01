@@ -3,7 +3,11 @@ const path = require("node:path");
 const { afterEach, beforeEach, test } = require("node:test");
 const { createApp, getStartupDiagnostic, readConfig } = require("../server");
 const { assertFirebaseProject, resolveServiceAccountPath } = require("../config/firebase-admin");
-const { createEmailService, renderPasswordResetEmail } = require("../services/email-service");
+const {
+  createEmailService,
+  ensureEmailServiceConnected,
+  renderPasswordResetEmail
+} = require("../services/email-service");
 const { cert, initializeApp, getApps } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 
@@ -14,6 +18,9 @@ let baseUrl;
 let auth;
 let emailService;
 let logger;
+let firebaseAuthRequests;
+let firebaseAuthResponse;
+let firebaseAuthFailure;
 
 beforeEach(async () => {
   resetMocks();
@@ -21,6 +28,19 @@ beforeEach(async () => {
     auth,
     emailService,
     continueUrl,
+    firebaseWebApiKey: "test-web-api-key",
+    fetchImpl: async (url, options) => {
+      firebaseAuthRequests.push({ url, options });
+      if (firebaseAuthFailure) throw firebaseAuthFailure;
+      const requestEmail = JSON.parse(options.body).email;
+      return {
+        ok: firebaseAuthResponse.ok,
+        status: firebaseAuthResponse.status,
+        async json() {
+          return firebaseAuthResponse.body || { email: requestEmail };
+        }
+      };
+    },
     allowedOrigins,
     logger
   }).listen(0);
@@ -33,13 +53,19 @@ afterEach(async () => {
 });
 
 function resetMocks() {
-  auth = {
-    async generatePasswordResetLink(email, settings) {
-      auth.lastCall = { email, settings };
-      return "https://helpdesktcc10.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=valid";
-    }
+  auth = {};
+  firebaseAuthRequests = [];
+  firebaseAuthResponse = {
+    ok: true,
+    status: 200,
+    body: null
   };
+  firebaseAuthFailure = null;
   emailService = {
+    status: "connected",
+    getStatus() {
+      return emailService.status;
+    },
     async sendPasswordReset(email, link) {
       emailService.lastCall = { email, link };
     }
@@ -58,33 +84,33 @@ async function post(body, origin = "http://localhost:5500") {
   });
 }
 
-test("valid email uses the Firebase reset link and returns a generic response", async () => {
+test("valid email is sent through the native Firebase Auth REST API", async () => {
   const response = await post({ email: " Person@Example.com " });
   assert.equal(response.status, 202);
   assert.deepEqual(await response.json(), {
     message: "Se uma conta HelpDesk estiver associada a este e-mail, você receberá instruções para redefinir a senha."
   });
-  assert.equal(auth.lastCall.email, "person@example.com");
-  assert.deepEqual(auth.lastCall.settings, { url: continueUrl, handleCodeInApp: false });
-  assert.equal(emailService.lastCall.email, "person@example.com");
-  assert.match(emailService.lastCall.link, /oobCode=valid/);
+  assert.equal(firebaseAuthRequests.length, 1);
+  assert.equal(firebaseAuthRequests[0].url, "https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=test-web-api-key");
+  assert.deepEqual(JSON.parse(firebaseAuthRequests[0].options.body), {
+    requestType: "PASSWORD_RESET",
+    email: "person@example.com"
+  });
+  assert.equal(emailService.lastCall, undefined);
 });
 
 test("invalid emails are rejected before calling Firebase", async () => {
-  auth.generatePasswordResetLink = async () => {
-    throw new Error("Firebase must not be called for invalid input");
-  };
-
   const response = await post({ email: "not-an-email" });
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error, "invalid_email");
+  assert.equal(firebaseAuthRequests.length, 0);
 });
 
-test("unknown accounts receive the same generic response without sending mail", async () => {
-  auth.generatePasswordResetLink = async () => {
-    const error = new Error("not found");
-    error.code = "auth/user-not-found";
-    throw error;
+test("unknown accounts receive the same generic response", async () => {
+  firebaseAuthResponse = {
+    ok: false,
+    status: 400,
+    body: { error: { message: "EMAIL_NOT_FOUND" } }
   };
 
   const response = await post({ email: "unknown@example.com" });
@@ -93,19 +119,35 @@ test("unknown accounts receive the same generic response without sending mail", 
   assert.equal(emailService.lastCall, undefined);
 });
 
-test("SMTP failures are logged without exposing account status", async () => {
+test("public reset keeps a generic response when Firebase protects account enumeration", async () => {
+  firebaseAuthResponse.body = {};
+  const response = await post({ email: "private@example.com" });
+
+  assert.equal(response.status, 202);
+  assert.equal((await response.json()).message, "Se uma conta HelpDesk estiver associada a este e-mail, você receberá instruções para redefinir a senha.");
+});
+
+test("Firebase errors return an error instead of success and do not log the email", async () => {
   const errors = [];
   logger.error = (...args) => errors.push(args);
-  emailService.sendPasswordReset = async () => {
-    const error = new Error("SMTP failed");
-    error.code = "ECONNECTION";
-    throw error;
+  firebaseAuthResponse = {
+    ok: false,
+    status: 500,
+    body: { error: { message: "INTERNAL_ERROR" } }
   };
   const response = await post({ email: "person@example.com" });
-  assert.equal(response.status, 202);
-  assert.match((await response.json()).message, /Se uma conta HelpDesk/);
-  assert.equal(errors[0][1].code, "ECONNECTION");
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, "firebase_auth_unavailable");
+  assert.equal(errors[0][1].code, "INTERNAL_ERROR");
   assert.equal(JSON.stringify(errors).includes("person@example.com"), false);
+});
+
+test("public reset does not depend on SMTP", async () => {
+  emailService.status = "unavailable";
+  const response = await post({ email: "person@example.com" });
+  assert.equal(response.status, 202);
+  assert.equal(firebaseAuthRequests.length, 1);
+  assert.equal(emailService.lastCall, undefined);
 });
 
 test("CORS rejects origins outside the configured frontend", async () => {
@@ -114,12 +156,6 @@ test("CORS rejects origins outside the configured frontend", async () => {
 });
 
 test("rate limit blocks requests after five attempts", async () => {
-  auth.generatePasswordResetLink = async () => {
-    const error = new Error("not found");
-    error.code = "auth/user-not-found";
-    throw error;
-  };
-
   const responses = [];
   for (let index = 0; index < 6; index += 1) {
     responses.push(await post({ email: `person${index}@example.com` }));
@@ -136,12 +172,14 @@ test("configuration parses frontend origins and Firebase continuation URL", () =
     SMTP_PASS: "local-test-secret",
     EMAIL_FROM: "HelpDesk <sender@example.com>",
     FIREBASE_PROJECT_ID: "helpdesktcc10",
+    FIREBASE_WEB_API_KEY: "test-web-api-key",
     FRONTEND_URL: "http://localhost:5500",
     CONTINUE_URL: "http://localhost:5500/login.html",
     CORS_ORIGINS: "http://127.0.0.1:5500"
   });
 
   assert.equal(config.port, 3000);
+  assert.equal(config.firebaseWebApiKey, "test-web-api-key");
   assert.equal(config.continueUrl, "http://localhost:5500/login.html");
   assert.deepEqual([...config.allowedOrigins], [
     "http://localhost:5500",
@@ -163,8 +201,10 @@ test("SMTP is optional and invalid SMTP config does not prevent server configura
     CONTINUE_URL: "http://localhost:5500/login.html"
   });
   assert.equal(config.smtpConfigured, false);
+  assert.equal(config.firebaseWebApiKey, "");
   assert.equal(config.supabaseConfigured, false);
   assert.equal(createEmailService({}).getStatus(), "unconfigured");
+  assert.equal(createEmailService({ port: 465 }).getStatus(), "unconfigured");
 
   const invalidSmtp = readConfig({
     FIREBASE_PROJECT_ID: "helpdesktcc10",
@@ -257,4 +297,87 @@ test("email template inserts only the escaped Firebase link and required copy", 
   assert.match(html, /Se você não solicitou a redefinição da sua senha, ignore este e-mail/);
   assert.match(html, /https:\/\/example\.com\/\?a=1&amp;b=&lt;script&gt;/);
   assert.match(html, /Equipe HelpDesk/);
+});
+
+test("SMTP delivery succeeds only when Nodemailer accepts the recipient", async () => {
+  let transportOptions;
+  const service = createEmailService({
+    host: "smtp.example.com",
+    port: 587,
+    user: "sender@example.com",
+    pass: "test-only",
+    from: "HelpDesk <sender@example.com>",
+    createTransport: (options) => {
+      transportOptions = options;
+      return {
+        async verify() {
+          return true;
+        },
+        async sendMail(message) {
+          return { accepted: [message.to], rejected: [] };
+        }
+      };
+    }
+  });
+
+  assert.equal(service.getStatus(), "unavailable");
+  assert.deepEqual(await ensureEmailServiceConnected(service), { connected: true, errorCode: null });
+  assert.equal(transportOptions.secure, false);
+  assert.equal(transportOptions.requireTLS, true);
+  await service.sendPasswordReset("person@example.com", "https://example.com/reset");
+  assert.equal(service.getStatus(), "connected");
+});
+
+test("SMTP recipient rejection is surfaced as a delivery failure", async () => {
+  const service = createEmailService({
+    host: "smtp.example.com",
+    port: 587,
+    user: "sender@example.com",
+    pass: "test-only",
+    from: "HelpDesk <sender@example.com>",
+    createTransport: () => ({
+      async verify() {
+        return true;
+      },
+      async sendMail() {
+        return { accepted: [], rejected: ["person@example.com"] };
+      }
+    })
+  });
+
+  await service.verify();
+  await assert.rejects(
+    service.sendPasswordReset("person@example.com", "https://example.com/reset"),
+    { code: "SMTP_RECIPIENT_REJECTED" }
+  );
+  assert.equal(service.getStatus(), "connected");
+});
+
+test("SMTP authentication failure reports unavailable without exposing credentials", async () => {
+  const service = createEmailService({
+    host: "smtp.gmail.com",
+    port: 465,
+    user: "sender@example.com",
+    pass: "test-only",
+    from: "HelpDesk <sender@example.com>",
+    createTransport: (options) => {
+      assert.equal(options.secure, true);
+      assert.equal(options.requireTLS, false);
+      return {
+        async verify() {
+          throw Object.assign(new Error("authentication rejected"), {
+            code: "EAUTH",
+            responseCode: 535
+          });
+        }
+      };
+    }
+  });
+
+  const result = await ensureEmailServiceConnected(service);
+  assert.equal(result.connected, false);
+  assert.equal(result.errorCode, "EAUTH");
+  assert.equal(result.responseCode, 535);
+  assert.equal(service.getStatus(), "unavailable");
+  assert.equal(service.getLastErrorCode(), "EAUTH");
 });

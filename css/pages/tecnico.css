@@ -1,20 +1,120 @@
 /* ============================================
-   iHelpy - TÉCNICO Page Styles
+   HELPIUM - TÉCNICO Page Styles
    Only técnico-specific overrides. Shared styles
    (modal-overlay, status, section, support-bar,
    toast, etc.) live in shared/components.css.
    ============================================ */
 
-/* ---- Page shell ---- */
-.main-panel {
-  flex: 1;
-  min-width: 0;
-  padding: 0 28px 22px;
+/* ---- Sub-tabs for Meus Chamados ---- */
+.technician-sub-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.technician-sub-tabs::-webkit-scrollbar { display: none; }
+
+.sub-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.sub-tab:hover {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.sub-tab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(22, 118, 210, 0.35);
+}
+
+/* Tab Panels */
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Read-only badge for others' tickets */
+.read-only-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  padding: 3px 8px;
+  border-radius: 6px;
+  margin-left: 8px;
+}
+
+.read-only-badge .material-symbols-outlined {
+  font-size: 13px;
+}
+
+/* Disabled state for completed tickets in modal */
+.funnel-select-input:disabled,
+.form-control:disabled,
+.resolution-textarea:disabled,
+.btn-modal-save:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-modal-save:disabled {
+  background: var(--text-muted);
+  box-shadow: none;
+}
+
+/* Completed ticket card indicator */
+.technician-ticket-card.completed-ticket {
+  opacity: 0.85;
+}
+
+.technician-ticket-card.completed-ticket .tech-card-title::after {
+  content: " (Concluído - somente leitura)";
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--success-text);
+  background: var(--success);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-left: 8px;
+}
+
+/* Toolbar per sub-tab */
+.technician-toolbar[hidden] {
+  display: none;
 }
 
 /* ---- Hero & Intro ---- */
 .hero-box {
-  background: linear-gradient(135deg, #7a4ae8 0%, #a78bfa 55%, #c4b5fd 100%);
+  background: linear-gradient(135deg, #1676d2 0%, #0ea5ff 55%, #a8dcff 100%);
   border: 0;
   border-radius: 20px;
   padding: 28px 30px 22px;
@@ -85,7 +185,7 @@
   color: var(--muted);
   font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.05em;
 }
 
@@ -186,7 +286,7 @@
   gap: 4px;
   background: var(--primary-soft);
   color: var(--primary);
-  border: 1px solid rgba(122, 74, 232, 0.2);
+  border: 1px solid rgba(22, 118, 210, 0.2);
   padding: 5px 10px;
   border-radius: 8px;
   font-size: 0.75rem;
@@ -279,7 +379,7 @@
 
 .technician-ticket-card.status-border-done { border-left-color: #22c55e; }
 .technician-ticket-card.status-border-progress { border-left-color: #f59e0b; }
-.technician-ticket-card.status-border-waiting { border-left-color: #7a4ae8; }
+.technician-ticket-card.status-border-waiting { border-left-color: #1676d2; }
 .technician-ticket-card.status-border-cancelled { border-left-color: #ef4444; }
 
 .tech-card-header {
@@ -406,7 +506,7 @@
   display: block;
   font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.04em;
   color: var(--text-muted);
   margin-bottom: 2px;
@@ -425,8 +525,8 @@
 
 /* Resolution Preview */
 .resolution-preview-card {
-  background: rgba(122, 74, 232, 0.04);
-  border: 1px solid rgba(122, 74, 232, 0.18);
+  background: rgba(22, 118, 210, 0.04);
+  border: 1px solid rgba(22, 118, 210, 0.18);
   border-radius: 12px;
   padding: 12px;
   display: flex;
@@ -481,7 +581,7 @@
   display: block;
   font-size: 0.72rem;
   color: var(--text-muted);
-  text-transform: uppercase;
+  text-transform: none;
   margin-bottom: 2px;
 }
 
@@ -541,7 +641,7 @@
   gap: 8px;
   background: var(--primary-soft);
   color: var(--primary);
-  border: 1px solid rgba(122, 74, 232, 0.25);
+  border: 1px solid rgba(22, 118, 210, 0.25);
   padding: 9px 16px;
   border-radius: 10px;
   font-size: 0.85rem;
@@ -555,7 +655,7 @@
   background: var(--primary);
   color: #fff;
   border-color: var(--primary);
-  box-shadow: 0 4px 12px rgba(122, 74, 232, 0.3);
+  box-shadow: 0 4px 12px rgba(22, 118, 210, 0.3);
 }
 
 @media (max-width: 640px) {
@@ -666,7 +766,7 @@
   background: var(--primary);
   border-color: var(--primary);
   color: #fff;
-  box-shadow: 0 2px 8px rgba(122, 74, 232, 0.35);
+  box-shadow: 0 2px 8px rgba(22, 118, 210, 0.35);
 }
 
 .filter-controls-group {
@@ -713,7 +813,7 @@
 .search-box-wrap input:focus,
 .category-select-wrap select:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(122, 74, 232, 0.15);
+  box-shadow: 0 0 0 3px rgba(22, 118, 210, 0.15);
   outline: none;
 }
 
@@ -918,7 +1018,7 @@
 
 .status-segment.progress .status-dot { background: #f59e0b; }
 .status-segment.done .status-dot { background: #22c55e; }
-.status-segment.waiting .status-dot { background: #8b5cf6; }
+.status-segment.waiting .status-dot { background: #0ea5ff; }
 .status-segment.cancelled .status-dot { background: #ef4444; }
 
 .status-segment.active {
@@ -939,9 +1039,9 @@
 }
 
 .status-segment.active.waiting {
-  color: #7c3aed;
-  border-color: rgba(124, 58, 237, 0.4);
-  background: rgba(124, 58, 237, 0.08);
+  color: var(--indigo-deep);
+  border-color: rgba(22, 118, 210, 0.4);
+  background: rgba(14, 165, 255, 0.08);
 }
 
 .status-segment.active.cancelled {
@@ -957,7 +1057,7 @@
 /* Cascading Funnel */
 .funnel-connected-card {
   background: var(--surface-alt);
-  border: 1px solid rgba(122, 74, 232, 0.22);
+  border: 1px solid rgba(22, 118, 210, 0.22);
   border-radius: 14px;
   padding: 14px 16px;
   display: flex;
@@ -971,7 +1071,7 @@
   gap: 6px;
   font-size: 0.74rem;
   font-weight: 800;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.04em;
   color: var(--primary);
 }
@@ -1082,7 +1182,7 @@
 
 .funnel-select-input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(122, 74, 232, 0.15);
+  box-shadow: 0 0 0 3px rgba(22, 118, 210, 0.15);
   outline: none;
 }
 
@@ -1108,7 +1208,7 @@
 }
 
 @keyframes funnelPulse {
-  0% { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(122, 74, 232, 0.25); }
+  0% { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(22, 118, 210, 0.25); }
   100% { border-color: var(--line); box-shadow: none; }
 }
 
@@ -1149,7 +1249,7 @@
 
 .form-control:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(122, 74, 232, 0.15);
+  box-shadow: 0 0 0 3px rgba(22, 118, 210, 0.15);
   outline: none;
 }
 
@@ -1339,7 +1439,7 @@
   cursor: pointer;
   transition: all 0.2s ease;
   font-family: inherit;
-  box-shadow: 0 4px 12px rgba(122, 74, 232, 0.3);
+  box-shadow: 0 4px 12px rgba(22, 118, 210, 0.3);
 }
 
 .btn-modal-save:hover {
@@ -1373,7 +1473,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--muted);
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .metric-value {
@@ -1535,7 +1635,7 @@
 .btn-view-resolution {
   background: var(--primary-soft);
   color: var(--primary);
-  border: 1px solid rgba(122, 74, 232, 0.2);
+  border: 1px solid rgba(22, 118, 210, 0.2);
   padding: 6px 14px;
   border-radius: 8px;
   font-size: 0.78rem;
@@ -1723,7 +1823,7 @@
   .panel-card:hover {
     transform: translateY(-2px);
     box-shadow: var(--shadow-soft);
-    border-color: rgba(122, 74, 232, 0.15);
+    border-color: rgba(22, 118, 210, 0.15);
   }
 }
 
@@ -1739,7 +1839,7 @@
 
 .ticket-row:hover,
 .report-item:hover {
-  background: rgba(122, 74, 232, 0.06);
+  background: rgba(22, 118, 210, 0.06);
   transform: translateX(2px);
 }
 
@@ -1772,7 +1872,7 @@
 
 /* ---- Home queue: compact, scannable technician overview ---- */
 #inicio .hero-box {
-  background: linear-gradient(120deg, #5c43df 0%, #7659ec 58%, #9a83f4 100%);
+  background: linear-gradient(110deg, #030a2e 0%, #0a1560 60%, #1b2bc9 100%);
   margin-bottom: 16px;
 }
 
@@ -1987,12 +2087,12 @@
 
 #inicio .btn-attend-ticket:hover {
   color: #fff;
-  background: #6048e8;
+  background: var(--indigo-deep);
 }
 
 #inicio .btn-attend-ticket:focus-visible,
 #inicio .panel-header .link-button:focus-visible {
-  outline: 3px solid rgba(96, 72, 232, 0.35);
+  outline: 3px solid rgba(14, 165, 255, 0.35);
   outline-offset: 2px;
 }
 
@@ -2134,7 +2234,7 @@
   }
 }
 /* ============================================
-   Relatório Técnico Helpium (exportado como PDF)
+   Relatório Técnico iHelpy (exportado como PDF)
    ============================================ */
 
 /* Botão "Emitir PDF" no footer do modal */
@@ -2180,7 +2280,7 @@
   max-width: 100%;
   padding: 68px;
   box-sizing: border-box;
-  font-family: "Inter", Arial, Helvetica, sans-serif;
+  font-family: "Roboto", Arial, Helvetica, sans-serif;
   font-size: 13px;
   line-height: 1.55;
   color: #333B45;
@@ -2235,7 +2335,7 @@
 .pdf-section-title {
   font-size: 7.5px;
   font-weight: 700;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.06em;
   color: #687385;
   margin: 0 0 10px;
@@ -2262,7 +2362,7 @@
   display: block;
   font-size: 7px;
   font-weight: 600;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.05em;
   color: #687385;
   margin: 0;
@@ -2315,7 +2415,7 @@
   display: block;
   font-size: 7px;
   font-weight: 600;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.05em;
   color: #687385;
 }

@@ -4,9 +4,6 @@
    ============================================ */
 
 const TicketConfig = {
-  STORAGE_KEY: "helpium_tickets",
-  LEGACY_STORAGE_KEY: "helpium_professor_tickets",
-
   STATUSES: {
     OPEN: "Em espera",
     IN_PROGRESS: "Em andamento",
