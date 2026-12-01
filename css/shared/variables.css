@@ -1,6 +1,12 @@
 /* ============================================
    iHelpy - Design Tokens (CSS Variables)
+   Paleta do sistema: azul-marinho, azul principal, azul elétrico e azul-gelo.
+   Tema claro em :root, tema escuro em [data-theme="dark"].
+   Os nomes antigos (--primary, --panel, --text...) continuam existindo
+   como aliases para não quebrar o CSS das páginas.
    ============================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap');
 
 @property --sidebar-width {
   syntax: '<length>';
@@ -9,74 +15,106 @@
 }
 
 :root {
-  /* Backgrounds */
-  --bg: linear-gradient(135deg, #f3f6ff 0%, #f8f9ff 48%, #f1f3ff 100%);
-  --bg-strong: #e9edff;
+  color-scheme: light;
 
-  /* Panels */
-  --panel: rgba(255, 255, 255, 0.92);
-  --panel-strong: #ffffff;
+  /* ---- Tokens do redesign ---- */
+  --bg: #f4f7ff;
+  --surface: #ffffff;
+  --ink: #030a2e;
+  --muted: #5d678f;
+  --line: #e0e6fa;
+  --tint: #eaf5ff;
+  --tint-blue: #e4f4ff;
+  --tint-blue-line: #bfe4ff;
 
-  /* Surfaces */
-  --surface: #f5f6ff;
-  --surface-2: #eceeff;
-  --surface-alt: #eceeff; /* alias, consistent thead bg across pages */
+  --indigo: #1676d2;
+  --indigo-deep: #075ca8;
+  --blue: #0ea5ff;
+  --violet: #3b82f6;
+  --sky: #a8dcff;
 
-  /* Primary */
-  --primary: #6655df;
-  --primary-dark: #4f40c4;
-  --primary-soft: #efedff;
-  --primary-soft-strong: #dfdcff;
+  --ok: #0f9d6b;
+  --warn: #b7791f;
+  --warn-bg: #fff3d6;
+  --alert: #ff4d6a;
 
-  /* Secondary accent */
-  --accent-green: #22c55e;
-  --accent-blue: #3b82f6;
-  --accent-orange: #f59e0b;
-  --accent-rose: #f43f5e;
+  --brand: linear-gradient(135deg, #1676d2 0%, #0ea5ff 100%);
+  --shadow: 0 1px 2px rgba(3, 10, 46, 0.04), 0 8px 24px rgba(14, 90, 160, 0.06);
 
-  /* Text */
-  --text: #252844;
-  --muted: #626781;
-  --text-muted: var(--muted); /* alias used widely across page CSS */
+  /* Pills de status */
+  --pill-progress-bg: rgba(14, 165, 255, 0.16);
+  --pill-progress-text: #0877c2;
+  --pill-done-bg: rgba(15, 157, 107, 0.14);
 
-  /* Borders */
-  --line: rgba(50, 57, 112, 0.12);
-  --line-strong: rgba(50, 57, 112, 0.2);
+  /* Cores de ação (nav ativo, links) */
+  --accent: var(--indigo);
 
-  /* Shadows */
-  --shadow: 0 22px 48px rgba(50, 58, 120, 0.12);
-  --shadow-soft: 0 10px 22px rgba(61, 69, 133, 0.09);
-  --shadow-hover: 0 28px 56px rgba(50, 58, 120, 0.16);
+  /* ---- Aliases do sistema anterior ---- */
+  --bg-strong: var(--tint);
+
+  --panel: var(--surface);
+  --panel-strong: var(--surface);
+
+  --surface-2: var(--tint);
+  --surface-alt: var(--tint);
+
+  --primary: var(--indigo);
+  --primary-dark: var(--indigo-deep);
+  --primary-soft: var(--tint);
+  --primary-soft-strong: #cfeaff;
+
+  --accent-green: var(--ok);
+  --accent-blue: var(--blue);
+  --accent-orange: #d98a1c;
+  --accent-rose: var(--alert);
+
+  --text: var(--ink);
+  --text-muted: var(--muted);
+
+  --line-strong: #cfd7f5;
+
+  --shadow-soft: 0 1px 2px rgba(3, 10, 46, 0.04), 0 6px 18px rgba(40, 50, 160, 0.06);
+  --shadow-hover: 0 2px 4px rgba(3, 10, 46, 0.05), 0 14px 32px rgba(40, 50, 160, 0.1);
 
   /* Status: Success */
-  --success: #ebf9ee;
-  --success-text: #2f7d4a;
+  --success: var(--pill-done-bg);
+  --success-text: var(--ok);
 
   /* Status: Progress */
-  --progress: #fff3bf;
-  --progress-text: #996b00;
+  --progress: var(--pill-progress-bg);
+  --progress-text: var(--pill-progress-text);
 
-  /* Status: Waiting */
-  --waiting: #f2edff;
-  --waiting-text: #5b2ec4;
+  /* Status: Waiting (âmbar, semântico) */
+  --waiting: var(--warn-bg);
+  --waiting-text: var(--warn);
 
   /* Status: Cancelled */
-  --cancelled: #ffe5e5;
-  --cancelled-text: #b33131;
+  --cancelled: #ffe5ea;
+  --cancelled-text: #b3263f;
 
   /* Status: Warning */
-  --warning: #fff3d7;
-  --warning-text: #9a6700;
+  --warning: var(--warn-bg);
+  --warning-text: var(--warn);
 
-  /* Priority */
-  --priority-low: #e0f7e9;
-  --priority-low-text: #1a7a3a;
-  --priority-medium: #fff7d6;
-  --priority-medium-text: #926400;
-  --priority-high: #ffe8d6;
-  --priority-high-text: #c44d10;
-  --priority-urgent: #ffe0e0;
-  --priority-urgent-text: #b71c1c;
+  /* Prioridade (alta usa o índigo da marca; urgente mantém o alerta) */
+  --priority-low: rgba(168, 220, 255, 0.35);
+  --priority-low-text: #0b6aa8;
+  --priority-medium: rgba(14, 165, 255, 0.16);
+  --priority-medium-text: #0877c2;
+  --priority-high: rgba(22, 118, 210, 0.12);
+  --priority-high-text: #075ca8;
+  --priority-urgent: #ffe5ea;
+  --priority-urgent-text: #b3263f;
+
+  /* Tokens usados por blocos inline do HTML/JS (antes sem definição) */
+  --bg-surface-alt: var(--bg);
+  --text-secondary: var(--muted);
+  --text-primary: var(--ink);
+  --text-main: var(--ink);
+
+  /* Tipografia */
+  --font-display: "Poppins", "Roboto", "Segoe UI", sans-serif;
+  --font-body: "Roboto", "Segoe UI", sans-serif;
 
   /* Timing */
   --ease-out: cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -85,61 +123,74 @@
 
 /* ---- Dark Mode ---- */
 [data-theme="dark"] {
-  --bg: linear-gradient(135deg, #101322 0%, #141827 48%, #111522 100%);
-  --bg-strong: #1b2034;
+  color-scheme: dark;
 
-  --panel: rgba(27, 32, 52, 0.94);
-  --panel-strong: #1b2034;
+  --bg: #020722;
+  --surface: #0a1244;
+  --ink: #eef2ff;
+  --muted: #93a0d6;
+  --line: #19246c;
+  --tint: #101b5c;
+  --tint-blue: #0a2a6e;
+  --tint-blue-line: #1c4a9e;
 
-   --surface: #20263d;
-  --surface-2: #272d47;
-  --surface-alt: #272d47; /* alias for thead backgrounds */
+  --ok: #3ddc9a;
+  --warn: #ffcf70;
+  --warn-bg: rgba(255, 196, 80, 0.14);
+  --shadow: none;
 
-  --primary: #a79bff;
-  --primary-dark: #c1baff;
-  --primary-soft: rgba(135, 123, 255, 0.16);
-  --primary-soft-strong: rgba(135, 123, 255, 0.24);
+  --pill-progress-bg: rgba(14, 165, 255, 0.16);
+  --pill-progress-text: #6cc8ff;
+  --pill-done-bg: rgba(15, 157, 107, 0.14);
 
-  --accent-green: #34d399;
-  --accent-blue: #60a5fa;
-  --accent-orange: #fbbf24;
-  --accent-rose: #fb7185;
+  --accent: var(--blue);
 
-  --text: #eef0ff;
-  --muted: #a6abc6;
-  --text-muted: var(--muted); /* alias */
+  --bg-strong: var(--tint);
+  --panel: var(--surface);
+  --panel-strong: var(--surface);
+  --surface-2: var(--tint);
+  --surface-alt: var(--tint);
 
-  --line: rgba(195, 202, 255, 0.13);
-  --line-strong: rgba(195, 202, 255, 0.22);
+  --primary: var(--blue);
+  --primary-dark: #6cc8ff;
+  --primary-soft: rgba(14, 165, 255, 0.14);
+  --primary-soft-strong: rgba(14, 165, 255, 0.24);
 
-  --shadow: 0 22px 48px rgba(0, 0, 0, 0.35);
-  --shadow-soft: 0 10px 22px rgba(0, 0, 0, 0.25);
-  --shadow-hover: 0 28px 56px rgba(0, 0, 0, 0.4);
+  --accent-green: var(--ok);
+  --accent-blue: var(--blue);
+  --accent-orange: #ffcf70;
+  --accent-rose: #ff7a90;
 
-  --success: rgba(34, 197, 94, 0.12);
-  --success-text: #34d399;
-  --progress: rgba(245, 158, 11, 0.12);
-  --progress-text: #fbbf24;
-  --waiting: rgba(155, 122, 255, 0.12);
-  --waiting-text: #b59aff;
-  --cancelled: rgba(244, 63, 94, 0.12);
-  --cancelled-text: #fb7185;
-  --warning: rgba(245, 158, 11, 0.12);
-  --warning-text: #fbbf24;
+  --line-strong: #263490;
+  --bg-surface-alt: var(--tint);
 
-  --priority-low: rgba(34, 197, 94, 0.12);
-  --priority-low-text: #34d399;
-  --priority-medium: rgba(245, 158, 11, 0.12);
-  --priority-medium-text: #fbbf24;
-  --priority-high: rgba(249, 115, 22, 0.12);
-  --priority-high-text: #fb923c;
-  --priority-urgent: rgba(244, 63, 94, 0.15);
-  --priority-urgent-text: #fb7185;
+  --shadow-soft: none;
+  --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.35);
+
+  --success: rgba(61, 220, 154, 0.14);
+  --success-text: var(--ok);
+  --progress: var(--pill-progress-bg);
+  --progress-text: var(--pill-progress-text);
+  --waiting: var(--warn-bg);
+  --waiting-text: var(--warn);
+  --cancelled: rgba(255, 77, 106, 0.16);
+  --cancelled-text: #ff8fa1;
+  --warning: var(--warn-bg);
+  --warning-text: var(--warn);
+
+  --priority-low: rgba(168, 220, 255, 0.16);
+  --priority-low-text: #a8dcff;
+  --priority-medium: rgba(14, 165, 255, 0.18);
+  --priority-medium-text: #6cc8ff;
+  --priority-high: rgba(14, 165, 255, 0.28);
+  --priority-high-text: #a8dcff;
+  --priority-urgent: rgba(255, 77, 106, 0.16);
+  --priority-urgent-text: #ff8fa1;
 }
 
 /* Dark mode panel overrides */
-[data-theme="dark"] .toast { background: #2a2440; }
+[data-theme="dark"] .toast { background: var(--tint); }
 [data-theme="dark"] .modal-close:hover { background: var(--cancelled); }
-[data-theme="dark"] .donut::after { background: var(--panel-strong); }
-[data-theme="dark"] .bar-chart { background: repeating-linear-gradient(to top, transparent 0 41px, rgba(200, 190, 230, 0.06) 42px 43px); }
-[data-theme="dark"] .hero-box-hero { background: linear-gradient(135deg, rgba(155, 122, 255, 0.08), rgba(155, 122, 255, 0.02)); }
+[data-theme="dark"] .donut::after { background: var(--surface); }
+[data-theme="dark"] .bar-chart { background: repeating-linear-gradient(to top, transparent 0 41px, var(--line) 42px 43px); }
+[data-theme="dark"] .hero-box-hero { background: linear-gradient(135deg, rgba(14, 165, 255, 0.1), rgba(14, 165, 255, 0.02)); }

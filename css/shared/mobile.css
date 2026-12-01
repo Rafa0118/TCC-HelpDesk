@@ -76,7 +76,7 @@
     flex: 0 0 32px;
     border-radius: 10px;
     background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-    box-shadow: 0 4px 12px rgba(102, 85, 223, 0.35);
+    box-shadow: 0 4px 12px rgba(22, 118, 210, 0.35);
   }
 
   .header-brand-mark::before {
@@ -92,6 +92,12 @@
   }
 
   .header-tools { margin-left: auto; gap: 8px; }
+
+  .notifications-panel {
+    top: calc(var(--m-header-h) + var(--m-safe-t) + 10px);
+    right: var(--m-gutter);
+    max-height: calc(100dvh - var(--m-header-h) - var(--m-safe-t) - 24px);
+  }
 
   .header-action {
     width: var(--m-tap);
@@ -220,7 +226,7 @@
     z-index: 850 !important; /* abaixo dos modais (1000) */
     width: 56px;
     height: 56px;
-    box-shadow: 0 10px 26px rgba(79, 64, 196, 0.42);
+    box-shadow: 0 10px 26px rgba(7, 92, 168, 0.42);
   }
 
   /* ---------- Cards genéricos ---------- */
@@ -246,7 +252,7 @@
    ============================================================ */
 @media (max-width: 640px) {
 
-  body { font-size: 15px; }
+  body { font-size: 0.9375rem; }
 
   /* Evita o zoom automático do iOS ao focar campos */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
@@ -279,28 +285,28 @@
   /* ---------- Hero ---------- */
   .hero-box,
   #inicio .hero-box {
-    padding: 20px 18px !important;
-    margin-bottom: 14px;
-    border-radius: 22px !important;
+    padding: 20px !important;
+    margin-bottom: 0;
+    border-radius: 0 0 22px 22px !important;
     min-height: 0;
   }
 
   .hero-title {
     margin: 0 0 6px;
-    font-size: 1.55rem !important;
-    line-height: 1.12;
-    letter-spacing: -0.035em;
+    font-size: 28px !important;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
   }
 
   .hero-subtitle {
     margin: 0;
     font-size: 0.88rem !important;
     line-height: 1.45;
-    opacity: 0.92;
     max-width: 34ch;
   }
 
-  .hero-box::after { width: 150px !important; height: 150px !important; right: -50px !important; top: -50px !important; }
+  /* o chip de data passa para baixo do subtítulo */
+  .date-badge { position: static !important; display: inline-block; margin-top: 14px; }
 
   /* ---------- Estatísticas: grade 2×N, sem carrossel ---------- */
   .stats-grid {
@@ -328,6 +334,8 @@
 
   /* o CSS antigo do técnico escondia do 3º card em diante: aqui voltam todos */
   #inicio .stats-grid .stat-card:nth-child(n + 3) { display: flex !important; }
+
+  @media (max-width: 420px) { #inicio .stats-grid { grid-template-columns: minmax(0, 1fr) !important; } }
 
   /* Um card sobrando na última linha ocupa a largura toda */
   .stats-grid .stat-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -687,7 +695,7 @@
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.06em;
-    text-transform: uppercase;
+    text-transform: none;
     color: var(--muted);
   }
 
@@ -890,7 +898,6 @@
    ============================================================ */
 @media (max-width: 380px) {
   :root { --m-gutter: 14px; }
-  .hero-title { font-size: 1.4rem !important; }
   .stat-value, .stat-card-value { font-size: 1.65rem !important; }
   .nav-label { font-size: 0.64rem; }
   .bottom-nav-item .material-symbols-outlined { width: 48px; }

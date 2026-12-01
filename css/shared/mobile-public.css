@@ -111,7 +111,7 @@
     display: block !important;
     min-height: 100dvh;
     padding: 0 !important;
-    background: var(--login-bg, #f4f3ff);
+    background: var(--login-bg, #f2f8ff);
   }
 
   .login-shell {
@@ -156,7 +156,7 @@
     padding: 0 !important;
     background: #fff;
     border-radius: 28px 28px 0 0 !important;
-    box-shadow: 0 -10px 30px rgba(50, 40, 120, 0.12);
+    box-shadow: 0 -10px 30px rgba(14, 90, 160, 0.12);
     position: relative;
     z-index: 2;
   }

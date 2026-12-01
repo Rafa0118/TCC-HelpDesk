@@ -1,5 +1,5 @@
 /* ============================================
-   iHelpy - Dashboard Styles (Part 1)
+   HELPIUM - Dashboard Styles (Part 1)
    Stat cards, Tables, Grid, Search
    ============================================ */
 
@@ -29,7 +29,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(135deg, var(--primary), #a78bfa);
+  background: linear-gradient(135deg, var(--primary), #0ea5ff);
   opacity: 0;
   transition: opacity 0.25s ease;
 }
@@ -44,8 +44,8 @@
 }
 
 /* Color variants: accent left border + soft gradient */
-.stat-card.stat--purple {
-  background: linear-gradient(135deg, rgba(122, 74, 232, 0.05) 0%, var(--panel) 55%);
+.stat-card.stat--blue {
+  background: linear-gradient(135deg, rgba(22, 118, 210, 0.05) 0%, var(--panel) 55%);
   border-left: 3px solid var(--primary);
 }
 .stat-card.stat--green {
@@ -80,7 +80,7 @@
   transform: scale(1.08) rotate(-4deg);
 }
 
-.stat-card--purple .stat-card-icon { background: var(--primary-soft); color: var(--primary-dark); }
+.stat-card--blue .stat-card-icon { background: var(--primary-soft); color: var(--primary-dark); }
 .stat-card--green .stat-card-icon { background: var(--success); color: var(--success-text); }
 .stat-card--blue .stat-card-icon { background: rgba(59, 130, 246, 0.1); color: var(--accent-blue); }
 .stat-card--orange .stat-card-icon { background: var(--progress); color: var(--progress-text); }
@@ -153,7 +153,7 @@
   text-align: left;
   font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.04em;
   color: var(--muted);
   padding: 10px 14px;
@@ -173,7 +173,7 @@
 }
 
 .data-table tbody tr:hover {
-  background: linear-gradient(90deg, rgba(122, 74, 232, 0.06) 0%, rgba(122, 74, 232, 0.02) 60%);
+  background: linear-gradient(90deg, rgba(22, 118, 210, 0.06) 0%, rgba(22, 118, 210, 0.02) 60%);
   box-shadow: inset 3px 0 0 var(--primary);
 }
 
@@ -191,7 +191,7 @@
 .table-row span { color: var(--muted); font-size: 0.8rem; }
 
 .table-row:hover {
-  background: rgba(122, 74, 232, 0.05);
+  background: rgba(22, 118, 210, 0.05);
 }
 
 .search-bar {
@@ -220,7 +220,7 @@
 .search-bar .material-symbols-outlined { font-size: 20px; color: var(--muted); flex-shrink: 0; }
 
 /* ============================================
-   iHelpy - Dashboard Styles (Part 2)
+   HELPIUM - Dashboard Styles (Part 2)
    Forms, Buttons, Profile, Empty, Support
    ============================================ */
 
@@ -258,8 +258,8 @@
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
-  border-color: rgba(122, 74, 232, 0.6);
-  box-shadow: 0 0 0 3px rgba(122, 74, 232, 0.12);
+  border-color: rgba(22, 118, 210, 0.6);
+  box-shadow: 0 0 0 3px rgba(22, 118, 210, 0.12);
 }
 
 .form-group textarea {
@@ -285,13 +285,13 @@
   font-weight: 700;
   color: #fff;
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  box-shadow: 0 8px 20px rgba(122, 74, 232, 0.25);
+  box-shadow: 0 8px 20px rgba(22, 118, 210, 0.25);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .primary-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 12px 24px rgba(122, 74, 232, 0.32);
+  box-shadow: 0 12px 24px rgba(22, 118, 210, 0.32);
 }
 
 .secondary-btn {
@@ -311,7 +311,7 @@
 
 .secondary-btn:hover {
   background: var(--primary-soft);
-  border-color: rgba(122, 74, 232, 0.2);
+  border-color: rgba(22, 118, 210, 0.2);
 }
 
 .danger-btn {
@@ -385,7 +385,7 @@
   font-weight: 700;
   color: var(--primary-dark);
   background: var(--primary-soft);
-  border: 1px solid rgba(122, 74, 232, 0.16);
+  border: 1px solid rgba(22, 118, 210, 0.16);
   transition: background 0.2s ease;
 }
 
@@ -440,7 +440,7 @@
 .filter-tab.active::before {
   transform: scaleX(1);
   opacity: 1;
-  box-shadow: 0 2px 12px rgba(122, 74, 232, 0.18);
+  box-shadow: 0 2px 12px rgba(22, 118, 210, 0.18);
 }
 
 .resource-row {
@@ -500,7 +500,7 @@
 .info-group label {
   font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.04em;
   color: var(--muted);
 }
@@ -572,7 +572,7 @@
   top: -50px;
   right: -50px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(122, 74, 232, 0.08) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(22, 118, 210, 0.08) 0%, transparent 70%);
   pointer-events: none;
 }
 
@@ -586,7 +586,7 @@
   color: var(--primary);
   font-size: 32px;
   margin: 0 auto 16px;
-  box-shadow: 0 8px 20px rgba(122, 74, 232, 0.15);
+  box-shadow: 0 8px 20px rgba(22, 118, 210, 0.15);
 }
 
 .empty-state .primary-btn {

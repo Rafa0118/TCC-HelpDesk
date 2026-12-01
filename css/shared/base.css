@@ -1,8 +1,8 @@
 /* ============================================
-   iHelpy - Base Styles & Reset
+   HELPIUM - Base Styles & Reset
    ============================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,1,0&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800;900&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,1,0&display=swap');
 
 * {
   box-sizing: border-box;
@@ -12,10 +12,19 @@ html {
   scroll-behavior: smooth;
 }
 
+html[data-font-size="large"] {
+  font-size: 112.5%;
+}
+
+html[data-font-size="larger"] {
+  font-size: 125%;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: "Inter", "Segoe UI", sans-serif;
+  font-family: var(--font-body);
+  font-weight: 500;
   background: var(--bg);
   color: var(--text);
 }
@@ -88,8 +97,8 @@ table {
 }
 
 @keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(122, 74, 232, 0.3); }
-  50%      { box-shadow: 0 0 0 6px rgba(122, 74, 232, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(22, 118, 210, 0.3); }
+  50%      { box-shadow: 0 0 0 6px rgba(22, 118, 210, 0); }
 }
 
 @keyframes donutPulse {
@@ -144,8 +153,8 @@ table {
 
 /* FAB idle pulse */
 @keyframes fabPulse {
-  0%, 100% { box-shadow: 0 4px 14px rgba(122, 74, 232, 0.35); }
-  50%      { box-shadow: 0 4px 24px rgba(122, 74, 232, 0.55); }
+  0%, 100% { box-shadow: 0 4px 14px rgba(22, 118, 210, 0.35); }
+  50%      { box-shadow: 0 4px 24px rgba(22, 118, 210, 0.55); }
 }
 
 /* Stagger animation helper */
@@ -220,7 +229,7 @@ select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--primary) !important;
-  box-shadow: 0 0 0 3px rgba(122, 74, 232, 0.15), 0 0 12px rgba(122, 74, 232, 0.08) !important;
+  box-shadow: 0 0 0 3px rgba(22, 118, 210, 0.15), 0 0 12px rgba(22, 118, 210, 0.08) !important;
 }
 
 /* Respect user motion preferences: disable only ambient/looping motion.

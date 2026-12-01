@@ -1,5 +1,5 @@
 /* ============================================
-   iHelpy - Toast Notifications
+   HELPIUM - Toast Notifications
    showToast(message, type, duration)
    ============================================ */
 
@@ -7,11 +7,11 @@ const Toast = {
   _timeoutId: null,
 
   show(message, type = 'info', duration = 2800) {
-    let toast = document.getElementById('helpium-toast');
+    let toast = document.getElementById('ihelpy-toast');
 
     if (!toast) {
       toast = document.createElement('div');
-      toast.id = 'helpium-toast';
+      toast.id = 'ihelpy-toast';
       toast.className = 'toast';
       document.body.appendChild(toast);
     }

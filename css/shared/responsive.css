@@ -1,5 +1,5 @@
 /* ============================================
-   iHelpy - Responsive Styles
+   HELPIUM - Responsive Styles
    All breakpoints consolidated
    ============================================ */
 
@@ -297,7 +297,7 @@
   border-radius: 50%;
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
   color: #fff;
-  box-shadow: 0 6px 20px rgba(122, 74, 232, 0.35);
+  box-shadow: 0 6px 20px rgba(22, 118, 210, 0.35);
   margin: 0 4px;
   border: 0;
 }
@@ -309,7 +309,7 @@
 
 .bottom-nav-cta:hover {
   transform: scale(1.05);
-  box-shadow: 0 8px 24px rgba(122, 74, 232, 0.4);
+  box-shadow: 0 8px 24px rgba(22, 118, 210, 0.4);
 }
 
 .nav-label {

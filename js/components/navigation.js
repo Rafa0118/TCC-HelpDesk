@@ -1,5 +1,5 @@
 /* ============================================
-   iHelpy - Navigation Module
+   HELPIUM - Navigation Module
    initNavigation() - section switching
    ============================================ */
 

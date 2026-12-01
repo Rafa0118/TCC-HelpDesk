@@ -1,5 +1,5 @@
 /* ============================================
-   iHelpy - PROFESSOR Page Styles
+   HELPIUM - PROFESSOR Page Styles
    Extracted from professor.html + deduplicated against shared CSS
    ============================================ */
 
@@ -9,7 +9,6 @@
         min-width: 0;
         background: transparent;
       }
-
 .header-tools {
         display: flex;
         align-items: center;
@@ -68,7 +67,7 @@
       .header-action:focus-visible {
         transform: translateY(-1px) scale(1.02);
         box-shadow: var(--shadow-soft);
-        border-color: rgba(122,74,232,0.2);
+        border-color: rgba(22, 118, 210, 0.2);
         outline: none;
       }
 
@@ -105,7 +104,7 @@
         width: 18px;
         height: 18px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #221d2a 0%, #6a4ad3 100%);
+        background: var(--brand);
         position: relative;
       }
 
@@ -154,7 +153,7 @@
       }
 
 .hero-box {
-        background: linear-gradient(135deg, #7a4ae8 0%, #a78bfa 55%, #c4b5fd 100%);
+        background: linear-gradient(135deg, #1676d2 0%, #0ea5ff 55%, #a8dcff 100%);
         border: 0;
         border-radius: 20px;
         padding: 28px 30px 22px;
@@ -187,8 +186,8 @@
         gap: 14px;
         width: 100%;
         min-height: 76px;
-        border: 2px solid rgba(91, 46, 196, 0.8);
-        background: linear-gradient(135deg, rgba(122, 74, 232, 0.12), rgba(122, 74, 232, 0.04));
+        border: 2px solid rgba(22, 118, 210, 0.8);
+        background: linear-gradient(135deg, rgba(22, 118, 210, 0.12), rgba(22, 118, 210, 0.04));
         border-radius: 16px;
         font-size: 1.08rem;
         font-weight: 800;
@@ -200,9 +199,9 @@
 .new-ticket-button:hover,
       .new-ticket-button:focus-visible {
         transform: translateY(-2px);
-        box-shadow: 0 14px 26px rgba(122, 74, 232, 0.15);
+        box-shadow: 0 14px 26px rgba(22, 118, 210, 0.15);
         border-color: var(--primary-dark);
-        background: linear-gradient(135deg, rgba(255,255,255,1), rgba(233,225,255,0.96));
+        background: linear-gradient(135deg, rgba(255,255,255,1), rgba(228,244,255,0.96));
         outline: none;
       }
 
@@ -256,12 +255,6 @@
         justify-content: space-between;
         gap: 12px;
         margin-bottom: 8px;
-      }
-
-.ticket-draft-note {
-        margin: 0 0 14px;
-        color: var(--muted);
-        font-size: 0.78rem;
       }
 
 .modal-close {
@@ -328,8 +321,8 @@
       .field textarea:focus,
       .field select:focus {
         outline: none;
-        border-color: rgba(122, 74, 232, 0.35);
-        box-shadow: 0 0 0 4px rgba(122, 74, 232, 0.08);
+        border-color: rgba(22, 118, 210, 0.35);
+        box-shadow: 0 0 0 4px rgba(22, 118, 210, 0.08);
       }
 
 .field textarea {
@@ -356,8 +349,8 @@
         justify-content: space-between;
         gap: 12px;
         padding: 10px 12px;
-        border: 1px solid rgba(122, 74, 232, 0.2);
-        background: rgba(122, 74, 232, 0.04);
+        border: 1px solid rgba(22, 118, 210, 0.2);
+        background: rgba(22, 118, 210, 0.04);
         border-radius: 12px;
       }
 
@@ -370,7 +363,7 @@
         height: 88px;
         object-fit: cover;
         border-radius: 10px;
-        border: 1px solid rgba(122, 74, 232, 0.2);
+        border: 1px solid rgba(22, 118, 210, 0.2);
         background: #fff;
       }
 
@@ -409,7 +402,7 @@
         border: 0;
         background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
         color: #fff;
-        box-shadow: 0 12px 20px rgba(122, 74, 232, 0.22);
+        box-shadow: 0 12px 20px rgba(22, 118, 210, 0.22);
       }
 
 .secondary-btn:hover,
@@ -451,9 +444,9 @@
         gap: 8px;
         margin: 0 0 14px;
         padding: 8px 10px;
-        border: 1px solid rgba(122, 74, 232, 0.12);
+        border: 1px solid rgba(22, 118, 210, 0.12);
         border-radius: 12px;
-        background: rgba(122, 74, 232, 0.04);
+        background: rgba(22, 118, 210, 0.04);
       }
 
 .filter-controls-group {
@@ -492,8 +485,8 @@
 
 .search-box-wrap input:focus {
         outline: none;
-        border-color: rgba(122, 74, 232, 0.35);
-        box-shadow: 0 0 0 4px rgba(122, 74, 232, 0.08);
+        border-color: rgba(22, 118, 210, 0.35);
+        box-shadow: 0 0 0 4px rgba(22, 118, 210, 0.08);
       }
 
 .category-select-wrap {
@@ -525,7 +518,7 @@
 
 .category-select-wrap select:focus {
         outline: none;
-        border-color: rgba(122, 74, 232, 0.35);
+        border-color: rgba(22, 118, 210, 0.35);
       }
 
 table th:nth-child(4),
@@ -534,7 +527,7 @@ table td:nth-child(4) {
       }
 
 .filter-tab {
-        border: 1px solid rgba(122, 74, 232, 0.16);
+        border: 1px solid rgba(22, 118, 210, 0.16);
         background: rgba(255, 255, 255, 0.8);
         color: var(--muted);
         font-size: 0.7rem;
@@ -546,15 +539,15 @@ table td:nth-child(4) {
 
 .filter-tab:hover,
       .filter-tab.active {
-        background: linear-gradient(135deg, rgba(122, 74, 232, 0.12), rgba(122, 74, 232, 0.18));
-        border-color: rgba(122, 74, 232, 0.24);
+        background: linear-gradient(135deg, rgba(22, 118, 210, 0.12), rgba(22, 118, 210, 0.18));
+        border-color: rgba(22, 118, 210, 0.24);
         color: var(--primary-dark);
-        box-shadow: 0 10px 18px rgba(122, 74, 232, 0.08);
+        box-shadow: 0 10px 18px rgba(22, 118, 210, 0.08);
       }
 
       .filter-tab.active {
         transform: translateY(-1px);
-        box-shadow: 0 10px 18px rgba(122, 74, 232, 0.14);
+        box-shadow: 0 10px 18px rgba(22, 118, 210, 0.14);
       }
 
 .link-button {
@@ -571,7 +564,7 @@ table td:nth-child(4) {
 .link-button:hover,
       .link-button:focus-visible {
         background: var(--primary-soft);
-        border-color: rgba(122, 74, 232, 0.12);
+        border-color: rgba(22, 118, 210, 0.12);
         outline: none;
       }
 
@@ -592,7 +585,7 @@ th {
         color: var(--muted);
         font-size: 0.66rem;
         letter-spacing: 0.05em;
-        text-transform: uppercase;
+        text-transform: none;
         font-weight: 700;
       }
 
@@ -601,7 +594,7 @@ tbody tr {
       }
 
 tbody tr:hover {
-        background: linear-gradient(90deg, rgba(122, 74, 232, 0.07) 0%, rgba(122, 74, 232, 0.02) 70%);
+        background: linear-gradient(90deg, rgba(22, 118, 210, 0.07) 0%, rgba(22, 118, 210, 0.02) 70%);
       }
 
 .status {
@@ -655,24 +648,6 @@ tbody tr:hover {
         transition: transform 0.2s ease, box-shadow 0.2s ease;
       }
 
-.view-ticket-photo-btn {
-        border: 1px solid var(--primary);
-        background: transparent;
-        color: var(--primary);
-        border-radius: 10px;
-        padding: 7px 10px;
-        font-size: 0.7rem;
-        font-weight: 700;
-        cursor: pointer;
-      }
-
-.view-ticket-photo-btn:hover,
-.view-ticket-photo-btn:focus-visible {
-        background: var(--primary);
-        color: #fff;
-        outline: none;
-      }
-
 .cancel-ticket-btn:hover,
       .cancel-ticket-btn:focus-visible {
         transform: translateY(-1px);
@@ -698,8 +673,8 @@ tbody tr:hover {
       }
 
 .support-bar button {
-        background: linear-gradient(135deg, var(--primary-soft) 0%, rgba(122, 74, 232, 0.1) 100%);
-        border: 1px solid rgba(122, 74, 232, 0.12);
+        background: linear-gradient(135deg, var(--primary-soft) 0%, rgba(22, 118, 210, 0.1) 100%);
+        border: 1px solid rgba(22, 118, 210, 0.12);
         color: var(--primary-dark);
         font-weight: 800;
         font-size: 0.72rem;
@@ -855,7 +830,7 @@ tbody tr:hover {
         font-size: 0.72rem;
         font-weight: 700;
         color: var(--muted);
-        text-transform: uppercase;
+        text-transform: none;
         letter-spacing: 0.05em;
       }
 
@@ -1116,13 +1091,13 @@ tbody tr:hover {
     border-radius: 14px;
     margin-bottom: 14px;
     padding: 14px 16px;
-    box-shadow: 0 4px 12px rgba(122, 74, 232, 0.05);
+    box-shadow: 0 4px 12px rgba(22, 118, 210, 0.05);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
   .tickets-card tbody tr:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(122, 74, 232, 0.1);
+    box-shadow: 0 6px 16px rgba(22, 118, 210, 0.1);
   }
 
   .tickets-card tbody td {
@@ -1257,7 +1232,7 @@ body.professor-dashboard .main-panel {
 }
 
 .tickets-table tbody tr:hover {
-  background: rgba(122, 74, 232, 0.04);
+  background: rgba(22, 118, 210, 0.04);
 }
 
 /* Recent Tickets Preview Card Polish */
@@ -1304,13 +1279,13 @@ body.professor-dashboard .main-panel {
 }
 
 [data-theme="dark"] .recent-ticket-item {
-  background: rgba(27, 32, 52, 0.85);
+  background: var(--surface);
   border-color: var(--line);
 }
 
 .recent-ticket-item:hover {
   border-color: var(--primary);
-  box-shadow: 0 6px 20px rgba(122, 74, 232, 0.12);
+  box-shadow: 0 6px 20px rgba(22, 118, 210, 0.12);
   transform: translateY(-2px);
 }
 
@@ -1326,7 +1301,7 @@ body.professor-dashboard .main-panel {
   font-size: 0.72rem;
   font-weight: 800;
   color: var(--primary-dark);
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.05em;
 }
 
@@ -1362,214 +1337,6 @@ body.professor-dashboard .main-panel {
 .priority-high { background: rgba(245, 158, 11, 0.12); color: #d97706; }
 .priority-medium { background: rgba(59, 130, 246, 0.12); color: #2563eb; }
 .priority-low { background: rgba(16, 185, 129, 0.12); color: #059669; }
-
-/* ============================================
-   Rating Popup (Bottom Right Floating Card)
-   ============================================ */
-#ratingModalOverlay {
-  position: fixed;
-  inset: auto 24px 24px auto;
-  width: 410px;
-  max-width: calc(100vw - 32px);
-  background: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  pointer-events: none;
-  display: none;
-  z-index: 1080;
-  padding: 0;
-}
-
-#ratingModalOverlay.open {
-  display: block;
-  animation: slideUpPopup 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes slideUpPopup {
-  0% {
-    opacity: 0;
-    transform: translateY(24px) scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.rating-popup-card {
-  pointer-events: auto;
-  background: var(--bg-surface, #ffffff);
-  border: 1px solid rgba(122, 74, 232, 0.22);
-  border-radius: 20px;
-  box-shadow: 0 20px 50px rgba(28, 22, 36, 0.24), 0 2px 10px rgba(122, 74, 232, 0.1);
-  padding: 22px;
-  position: relative;
-  overflow: hidden;
-}
-
-.rating-popup-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(135deg, var(--primary), #a78bfa);
-}
-
-.rating-popup-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-
-.rating-popup-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.rating-popup-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: rgba(122, 74, 232, 0.12);
-  color: var(--primary);
-  display: grid;
-  place-items: center;
-  font-size: 18px;
-}
-
-.rating-popup-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--text);
-}
-
-.rating-popup-close {
-  background: rgba(122, 74, 232, 0.06);
-  border: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 1.1rem;
-  color: var(--text-secondary, #64748b);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.rating-popup-close:hover {
-  background: rgba(122, 74, 232, 0.15);
-  color: var(--primary-dark);
-}
-
-.rating-popup-info {
-  background: rgba(122, 74, 232, 0.05);
-  border: 1px solid rgba(122, 74, 232, 0.1);
-  border-radius: 12px;
-  padding: 12px 14px;
-  margin-bottom: 16px;
-  font-size: 0.83rem;
-  line-height: 1.45;
-  color: var(--text-secondary, #4b5563);
-}
-
-.rating-popup-info strong {
-  color: var(--text);
-}
-
-.rating-picker-section {
-  margin-bottom: 16px;
-}
-
-.rating-picker-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.rating-picker-badge {
-  color: #f59e0b;
-  font-weight: 800;
-  font-size: 0.78rem;
-}
-
-.star-rating-picker {
-  display: flex;
-  gap: 10px;
-  font-size: 2.1rem;
-  cursor: pointer;
-  justify-content: center;
-  padding: 8px 0;
-  background: rgba(245, 158, 11, 0.05);
-  border-radius: 14px;
-  border: 1px dashed rgba(245, 158, 11, 0.3);
-}
-
-.star-btn {
-  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), color 0.15s ease;
-  user-select: none;
-}
-
-.star-btn:hover {
-  transform: scale(1.22);
-}
-
-.rating-comment-group {
-  margin-bottom: 16px;
-}
-
-.rating-comment-label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.rating-textarea {
-  width: 100%;
-  border: 1px solid var(--line);
-  background: var(--bg-surface, #fff);
-  border-radius: 12px;
-  padding: 10px 12px;
-  font-size: 0.84rem;
-  color: var(--text);
-  resize: vertical;
-  min-height: 72px;
-  font-family: inherit;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.rating-textarea:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(122, 74, 232, 0.14);
-}
-
-.rating-popup-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-@media (max-width: 480px) {
-  #ratingModalOverlay {
-    inset: auto 12px 12px 12px;
-    width: auto;
-    max-width: none;
-  }
-}
 
 /* ---- Toolbar & Filters (Technician style) ---- */
 .technician-toolbar {
@@ -1619,7 +1386,7 @@ body.professor-dashboard .main-panel {
   background: var(--primary);
   border-color: var(--primary);
   color: #fff;
-  box-shadow: 0 2px 8px rgba(122, 74, 232, 0.35);
+  box-shadow: 0 2px 8px rgba(22, 118, 210, 0.35);
 }
 
 .filter-controls-group {
@@ -1666,7 +1433,7 @@ body.professor-dashboard .main-panel {
 .search-box-wrap input:focus,
 .category-select-wrap select:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(122, 74, 232, 0.15);
+  box-shadow: 0 0 0 3px rgba(22, 118, 210, 0.15);
   outline: none;
 }
 
@@ -1676,7 +1443,7 @@ body.professor-dashboard .main-panel {
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.05em;
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--muted);
   background: var(--surface-alt);
   border-bottom: 2px solid var(--line);
@@ -1695,7 +1462,7 @@ body.professor-dashboard .main-panel {
 }
 
 .tickets-table tbody tr:hover {
-  background: rgba(122, 74, 232, 0.03);
+  background: rgba(22, 118, 210, 0.03);
 }
 
 /* Mobile responsive card view matching user screenshot */
@@ -1729,7 +1496,7 @@ body.professor-dashboard .main-panel {
     background: var(--surface) !important;
     border: 1px solid var(--line) !important;
     border-radius: 18px !important;
-    box-shadow: 0 4px 16px rgba(122, 74, 232, 0.06);
+    box-shadow: 0 4px 16px rgba(22, 118, 210, 0.06);
   }
   .tickets-table tbody td {
     display: flex !important;
@@ -1759,14 +1526,14 @@ body.professor-dashboard .main-panel {
   .tickets-table tbody td:nth-child(1) {
     font-size: 1.1rem !important;
     font-weight: 800 !important;
-    color: var(--primary-dark, #7a4ae8);
+    color: var(--primary-dark, #1676d2);
   }
   .tickets-table tbody td:nth-child(1)::before {
     content: "CHAMADO";
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
+    text-transform: none;
     color: var(--muted);
     margin-right: 8px;
   }
@@ -1778,7 +1545,7 @@ body.professor-dashboard .main-panel {
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
+    text-transform: none;
     color: var(--muted);
   }
   /* Other data cells with labels */
@@ -1787,7 +1554,239 @@ body.professor-dashboard .main-panel {
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.06em;
-    text-transform: uppercase;
+    text-transform: none;
     color: var(--muted);
   }
+}
+
+.tickets-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: -0.03em;
+}
+
+.professor-ticket-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0 22px;
+}
+
+.professor-ticket-summary article {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.professor-ticket-summary span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.professor-ticket-summary strong {
+  color: var(--text);
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.professor-ticket-list {
+  display: grid;
+  gap: 14px;
+}
+
+.professor-ticket-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgba(22, 118, 210, 0.05);
+}
+
+.professor-ticket-card-header,
+.professor-ticket-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.professor-ticket-card-header {
+  justify-content: space-between;
+}
+
+.professor-ticket-title {
+  min-width: 0;
+}
+
+.professor-ticket-title h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.professor-ticket-id {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(22, 118, 210, 0.1);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.professor-ticket-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 14px 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.professor-ticket-metadata > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.professor-ticket-metadata .material-symbols-outlined {
+  font-size: 17px;
+}
+
+.professor-ticket-details {
+  border-top: 1px solid var(--line);
+}
+
+.professor-ticket-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0 2px;
+  color: var(--primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.professor-ticket-details summary::-webkit-details-marker { display: none; }
+.professor-ticket-details summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 4px; }
+.professor-ticket-details[open] summary .material-symbols-outlined { transform: rotate(180deg); }
+
+.professor-ticket-detail-content {
+  padding: 16px 0 2px;
+}
+
+.professor-ticket-detail-content h4 {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.professor-ticket-detail-content p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.professor-ticket-detail-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.professor-ticket-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.professor-ticket-history,
+.professor-ticket-comments-section {
+  margin-top: 18px;
+}
+
+.professor-ticket-history ol,
+.professor-ticket-comments {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.professor-ticket-event {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.professor-ticket-event-dot {
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 4px rgba(22, 118, 210, 0.1);
+}
+
+.professor-ticket-event div,
+.professor-ticket-comments li {
+  display: grid;
+  gap: 3px;
+}
+
+.professor-ticket-event strong,
+.professor-ticket-comments strong {
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.professor-ticket-event div > span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.professor-ticket-comments li {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+}
+
+.professor-ticket-comments li p { margin: 0; }
+.professor-ticket-no-comments { font-size: 0.8rem !important; }
+.professor-ticket-card > .cancel-ticket-btn { margin-top: 12px; }
+
+.professor-ticket-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.professor-ticket-empty .material-symbols-outlined { color: var(--primary); font-size: 28px; }
+.professor-ticket-empty p { margin: 0; }
+
+@media (max-width: 760px) {
+  .professor-ticket-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .professor-ticket-detail-columns { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+
+@media (max-width: 480px) {
+  .professor-ticket-card { padding: 14px; }
+  .professor-ticket-card-header { align-items: flex-start; gap: 8px; }
+  .professor-ticket-title { gap: 8px; }
+  .professor-ticket-title h3 { font-size: 0.9rem; }
+  .professor-ticket-card-header > .status { flex: 0 0 auto; font-size: 0.7rem; }
+  .professor-ticket-metadata { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .professor-ticket-metadata > span { min-width: 0; align-items: flex-start; overflow-wrap: anywhere; }
 }

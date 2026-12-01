@@ -25,7 +25,6 @@ const TicketMetrics = {
     const inProgress = list.filter(ticket => ticket.status === TicketConfig.STATUSES.IN_PROGRESS)
     const waiting = list.filter(ticket => ticket.status === TicketConfig.STATUSES.OPEN || ticket.status === TicketConfig.STATUSES.WAITING)
     const resolutionTimes = completed.map(ticket => this.getResolutionMinutes(ticket)).filter(value => value !== null)
-    const ratings = completed.map(ticket => Number(ticket.rating?.score)).filter(value => value >= 1 && value <= 5)
     const overdue = open.filter(ticket => {
       const dueAt = this.toDate(ticket.slaDueAt)
       return dueAt && dueAt < now
@@ -42,7 +41,6 @@ const TicketMetrics = {
       overdue: overdue.length,
       resolutionRate: list.length ? Math.round((completed.length / list.length) * 100) : 0,
       averageResolutionMinutes: resolutionTimes.length ? Math.round(resolutionTimes.reduce((sum, value) => sum + value, 0) / resolutionTimes.length) : 0,
-      averageRating: ratings.length ? Math.round((ratings.reduce((sum, value) => sum + value, 0) / ratings.length) * 10) / 10 : null,
       byCategory: this.countBy(list, ticket => ticket.category || "Outros"),
       byPriority: this.countBy(list, ticket => ticket.priority || "Média"),
       byStatus: this.countBy(list, ticket => ticket.status || TicketConfig.STATUSES.OPEN)

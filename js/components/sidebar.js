@@ -1,5 +1,5 @@
 /* ============================================
-   iHelpy - Sidebar Module
+   HELPIUM - Sidebar Module
    initSidebar() - expand/collapse + mobile
    ============================================ */
 

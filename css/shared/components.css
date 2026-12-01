@@ -1,5 +1,5 @@
 /* ============================================
-   iHelpy - Shared Components (Part 1)
+   HELPIUM - Shared Components (Part 1)
    Page Shell, Sidebar, Brand, Nav, Header
    ============================================ */
 
@@ -18,7 +18,6 @@
   backdrop-filter: none;
   transition: grid-template-columns 0.35s cubic-bezier(0.4, 0, 0.2, 1), --sidebar-width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
-
 .page-shell.is-expanded {
   --sidebar-width: 220px;
   grid-template-columns: 220px minmax(0, 1fr);
@@ -26,7 +25,7 @@
 
 .sidebar {
   background: transparent;
-  border-right: 1px solid rgba(42, 31, 74, 0.08);
+  border-right: 1px solid var(--line);
   padding: 18px 10px 16px;
   display: flex;
   flex-direction: column;
@@ -63,7 +62,7 @@
   width: 24px;
   height: 24px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #1b1b1e 0%, #3a2f49 100%);
+  background: transparent;
   position: relative;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
   flex-shrink: 0;
@@ -108,8 +107,8 @@
 .nav-item:hover,
 .nav-item:focus-visible,
 .nav-item.active {
-  background: rgba(122, 74, 232, 0.09);
-  border-color: rgba(122, 74, 232, 0.16);
+  background: rgba(22, 118, 210, 0.09);
+  border-color: rgba(22, 118, 210, 0.16);
   color: var(--primary-dark);
   outline: none;
 }
@@ -176,7 +175,7 @@
   align-items: center;
   justify-content: flex-end;
   padding: 18px 28px 10px;
-  border-bottom: 1px solid rgba(122, 74, 232, 0.06);
+  border-bottom: 1px solid rgba(22, 118, 210, 0.06);
 }
 
 .header-tools { display: flex; align-items: center; gap: 12px; }
@@ -197,7 +196,7 @@
 .header-action:hover,
 .header-action:focus-visible {
   background: var(--primary-soft);
-  border-color: rgba(122, 74, 232, 0.3);
+  border-color: rgba(22, 118, 210, 0.3);
   color: var(--primary-dark);
   transform: translateY(-1px);
   box-shadow: var(--shadow-soft);
@@ -212,20 +211,124 @@
 .header-action .notification-dot,
 .bell .notification-dot {
   position: absolute;
-  top: 8px;
-  right: 9px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent-rose);
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
   border: 2px solid var(--panel-strong);
-  animation: pulse 2s ease-in-out infinite;
+}
+
+.notification-dot[hidden] {
+  display: none;
+}
+
+.notifications-panel {
+  position: fixed;
+  top: 86px;
+  right: 28px;
+  z-index: 1200;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(520px, calc(100dvh - 104px));
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel-strong);
+  color: var(--text);
+  box-shadow: var(--shadow-hover);
+}
+
+.notifications-panel[hidden] {
+  display: none;
+}
+
+.notifications-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.notifications-panel-header h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.notifications-mark-all {
+  color: var(--primary-dark);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.notifications-list {
+  display: grid;
+  gap: 10px;
+}
+
+.notification-item {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--primary);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.notification-item--success {
+  border-left-color: var(--success-text);
+}
+
+.notification-item-content h3 {
+  margin: 0 0 4px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.notification-item-content p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.notification-item-content time {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.notification-mark-read {
+  justify-self: end;
+  color: var(--primary-dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.notifications-empty {
+  margin: 0;
+  padding: 20px 10px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  text-align: center;
 }
 
 .header-action .material-symbols-outlined { font-size: 20px; }
 
 /* ============================================
-   iHelpy - Shared Components (Part 2)
+   HELPIUM - Shared Components (Part 2)
    User Pill, User Menu, Mobile, Toast, Modal
    ============================================ */
 
@@ -247,7 +350,7 @@
 
 .user-pill:hover,
 .user-pill:focus-visible {
-  border-color: rgba(122, 74, 232, 0.2);
+  border-color: rgba(22, 118, 210, 0.2);
   box-shadow: var(--shadow-soft);
   outline: none;
 }
@@ -256,7 +359,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #221d2a 0%, #7a4ae8 100%);
+  background: var(--brand);
   position: relative;
   flex-shrink: 0;
 }
@@ -401,7 +504,7 @@
 /* Profile modal cover gradient */
 .profile-modal-cover {
   height: 88px;
-  background: linear-gradient(135deg, var(--primary) 0%, #a78bfa 55%, #c4b5fd 100%);
+  background: linear-gradient(135deg, var(--primary) 0%, #0ea5ff 55%, #a8dcff 100%);
   position: relative;
   overflow: hidden;
 }
@@ -501,38 +604,3 @@
   animation: fieldShake 0.4s var(--ease-smooth);
   border-color: rgba(239, 68, 68, 0.5) !important;
 }
-
-.photo-fullscreen-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(8, 12, 24, 0.94);
-}
-
-.photo-fullscreen-overlay[hidden] { display: none; }
-
-.photo-fullscreen-image {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-
-[data-photo-fullscreen] { cursor: zoom-in; }
-[data-photo-fullscreen]:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-
-.photo-fullscreen-close {
-  position: absolute;
-  top: max(16px, env(safe-area-inset-top));
-  right: max(16px, env(safe-area-inset-right));
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 999px;
-  padding: 10px 16px;
-  color: #fff;
-  background: rgba(20, 25, 40, 0.8);
-  cursor: pointer;
-}
-
-.photo-fullscreen-close:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }

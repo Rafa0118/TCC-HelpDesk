@@ -21,6 +21,82 @@ service cloud.firestore {
       return signedIn() && (profile().tipo == 'DIRECAO' || profile().role == 'direcao');
     }
 
+    function ticketIsUnassigned() {
+      return (resource.data.get('tecnicoId', null) == null ||
+          resource.data.get('tecnicoId', '') == '') &&
+        (resource.data.get('tecnicoNome', null) == null ||
+          resource.data.get('tecnicoNome', '') == '') &&
+        (resource.data.get('technicianName', null) == null ||
+          resource.data.get('technicianName', '') == '') &&
+        (resource.data.get('assignee', null) == null ||
+          resource.data.get('assignee', '') == '') &&
+        (resource.data.get('assigneeEmail', null) == null ||
+          resource.data.get('assigneeEmail', '') == '');
+    }
+
+    function canClaimTicket() {
+      return isTechnician() &&
+        resource.data.status in ['PENDENTE', 'Aberto'] &&
+        ticketIsUnassigned() &&
+        request.resource.data.status == 'EM_ATENDIMENTO' &&
+        request.resource.data.tecnicoId == request.auth.uid &&
+        request.resource.data.tecnicoNome ==
+          profile().get('nome', profile().get('name', '')) &&
+        request.resource.data.history.size() ==
+          resource.data.get('history', []).size() + 1 &&
+        request.resource.data.history.hasAll(resource.data.get('history', [])) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'tecnicoId', 'tecnicoNome', 'updatedAt', 'history']);
+    }
+
+    function ownsTicketAsTechnician() {
+      let assignedUid = resource.data.get('tecnicoId', null);
+      let assignedEmail = resource.data.get('assigneeEmail', '');
+      return assignedUid != null && assignedUid != ''
+        ? assignedUid == request.auth.uid
+        : assignedEmail != null && assignedEmail != '' &&
+          assignedEmail == request.auth.token.email;
+    }
+
+    function canUpdateAssignedTicket() {
+      return isTechnician() &&
+        ownsTicketAsTechnician() &&
+        resource.data.status != 'CONCLUIDO' &&
+        resource.data.status != 'CANCELADO' &&
+        request.resource.data.tecnicoId == request.auth.uid &&
+        request.resource.data.tecnicoNome ==
+          profile().get('nome', profile().get('name', '')) &&
+        (request.resource.data.get('assigneeEmail', '') == '' ||
+          request.resource.data.assigneeEmail == request.auth.token.email) &&
+        request.resource.data.status in
+          ['PENDENTE', 'EM_ATENDIMENTO', 'CONCLUIDO', 'CANCELADO'] &&
+        request.resource.data.history.size() ==
+          resource.data.get('history', []).size() + 1 &&
+        request.resource.data.history.hasAll(resource.data.get('history', [])) &&
+        request.resource.data.get('comments', []).size() >=
+          resource.data.get('comments', []).size() &&
+        request.resource.data.get('comments', [])
+          .hasAll(resource.data.get('comments', [])) &&
+        (request.resource.data.status != 'CONCLUIDO' ||
+          (resource.data.status == 'EM_ATENDIMENTO' &&
+            request.resource.data.dataFechamento == request.time &&
+            request.resource.data.get('resolutionCategory', '') is string &&
+            request.resource.data.resolutionCategory != '' &&
+            request.resource.data.get('resolutionSubcategory', '') is string &&
+            request.resource.data.resolutionSubcategory != '' &&
+            request.resource.data.get('resolutionAction', '') is string &&
+            request.resource.data.resolutionAction != '' &&
+            request.resource.data.get('resolutionDetails', '') is string &&
+            request.resource.data.resolutionDetails != '')) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'assigneeEmail', 'tecnicoId', 'tecnicoNome', 'resolution',
+          'resolutionCategory', 'resolutionAction', 'resolutionSubcategory',
+          'resolutionTimeSpent', 'resolutionParts', 'resolutionDetails',
+          'resolutionUserNote', 'resolvedAt', 'resolvedAtIso',
+          'dataFechamento', 'history', 'comments', 'updatedAt'
+        ]);
+    }
+
     match /usuarios/{userId} {
       allow read: if signedIn() && (request.auth.uid == userId || isDirection());
       allow create: if isDirection();
@@ -39,7 +115,7 @@ service cloud.firestore {
       allow create: if isProfessor() &&
         request.resource.data.usuarioId == request.auth.uid &&
         request.resource.data.status == 'PENDENTE';
-      allow update: if isTechnician() || isDirection() || (
+      allow update: if canClaimTicket() || canUpdateAssignedTicket() || isDirection() || (
         isProfessor() &&
         resource.data.usuarioId == request.auth.uid &&
         request.resource.data.status == 'CANCELADO' &&
@@ -59,7 +135,25 @@ service cloud.firestore {
 
     match /locais/{resourceId} {
       allow read: if signedIn();
-      allow create, update, delete: if isDirection();
+      allow create: if isDirection() &&
+        request.resource.data.keys().hasOnly([
+          'nome', 'name', 'tipo', 'type', 'criadoPorUid', 'ativo', 'criadoEm'
+        ]) &&
+        request.resource.data.criadoPorUid == request.auth.uid &&
+        request.resource.data.ativo == true &&
+        request.resource.data.get('nome', '') is string &&
+        request.resource.data.nome.size() > 0 &&
+        request.resource.data.get('name', '') == request.resource.data.nome &&
+        request.resource.data.get('tipo', '') is string &&
+        request.resource.data.tipo.size() > 0 &&
+        request.resource.data.get('type', '') == request.resource.data.tipo;
+      allow update: if isDirection() &&
+        resource.data.get('criadoPorUid', null) == request.auth.uid &&
+        resource.data.get('ativo', true) == true &&
+        request.resource.data.get('criadoPorUid', null) == request.auth.uid &&
+        request.resource.data.get('ativo', false) == false &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ativo']);
+      allow delete: if false;
     }
   }
 }

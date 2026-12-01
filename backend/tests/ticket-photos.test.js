@@ -43,7 +43,7 @@ beforeEach(async () => {
   };
   const db = {
     collection(name) {
-      return {
+      const collection = {
         doc(id) {
           return {
             id,
@@ -54,6 +54,12 @@ beforeEach(async () => {
           };
         }
       };
+      collection.limit = () => ({
+        async get() {
+          return { docs: [] };
+        }
+      });
+      return collection;
     },
     async runTransaction(callback) {
       return callback({
@@ -256,6 +262,7 @@ test("health endpoint verifies private Supabase bucket access without exposing c
   assert.equal(health.status, "degraded");
   assert.deepEqual(health.services, {
     firebase: "available",
+    firestore: "available",
     smtp: "unconfigured",
     supabase: "available"
   });
