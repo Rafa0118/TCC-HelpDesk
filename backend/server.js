@@ -65,6 +65,7 @@ function readConfig(env = process.env) {
   });
   const allowedOrigins = new Set([
     frontendUrl.origin,
+    "https://fabulous-nasturtium-5550ba.netlify.app",
     ...parsedOrigins
   ]);
   const supabaseUrl = env.SUPABASE_URL || "";
@@ -122,7 +123,7 @@ function getStartupDiagnostic(stage, error) {
       return {
         stage,
         code,
-        message: "Arquivo de credenciais Firebase não encontrado. Coloque serviceAccountKey.json em backend/ ou configure FIREBASE_SERVICE_ACCOUNT_PATH com um caminho absoluto ou relativo ao projeto/backend."
+        message: "Credenciais do Firebase não encontradas. Configure FIREBASE_SERVICE_ACCOUNT_BASE64 ou, em desenvolvimento local, o arquivo serviceAccountKey.json."
       };
     }
     if (code === "ENOENT") {
@@ -135,14 +136,21 @@ function getStartupDiagnostic(stage, error) {
     if (error instanceof SyntaxError) {
       return {
         stage,
-        message: "O arquivo de credenciais do Firebase não contém JSON válido."
+        message: "A credencial do Firebase não contém JSON válido."
       };
     }
     if (code === "FIREBASE_SERVICE_ACCOUNT_JSON_INVALID") {
       return {
         stage,
         code,
-        message: "O arquivo de credenciais do Firebase não contém JSON válido."
+        message: "A credencial do Firebase não contém JSON válido."
+      };
+    }
+    if (code === "FIREBASE_SERVICE_ACCOUNT_BASE64_INVALID") {
+      return {
+        stage,
+        code,
+        message: "FIREBASE_SERVICE_ACCOUNT_BASE64 deve conter JSON da conta de serviço codificado em Base64 válido."
       };
     }
     if (code === "FIREBASE_SERVICE_ACCOUNT_EMAIL_MISSING") {

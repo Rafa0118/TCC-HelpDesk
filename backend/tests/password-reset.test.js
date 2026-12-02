@@ -2,7 +2,11 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { afterEach, beforeEach, test } = require("node:test");
 const { createApp, getStartupDiagnostic, readConfig } = require("../server");
-const { assertFirebaseProject, resolveServiceAccountPath } = require("../config/firebase-admin");
+const {
+  assertFirebaseProject,
+  resolveServiceAccountPath,
+  parseServiceAccountBase64
+} = require("../config/firebase-admin");
 const {
   createEmailService,
   ensureEmailServiceConnected,
@@ -183,6 +187,7 @@ test("configuration parses frontend origins and Firebase continuation URL", () =
   assert.equal(config.continueUrl, "http://localhost:5500/login.html");
   assert.deepEqual([...config.allowedOrigins], [
     "http://localhost:5500",
+    "https://fabulous-nasturtium-5550ba.netlify.app",
     "http://127.0.0.1:5500"
   ]);
 });
@@ -261,6 +266,24 @@ test("Firebase service account is checked against the configured project", () =>
     () => assertFirebaseProject({ ...serviceAccount, client_email: "" }, "helpdesktcc10"),
     { code: "FIREBASE_SERVICE_ACCOUNT_EMAIL_MISSING" }
   );
+});
+
+test("Firebase service account Base64 is decoded and malformed input is rejected", () => {
+  const serviceAccount = {
+    type: "service_account",
+    project_id: "helpdesktcc10",
+    client_email: "firebase-admin@example.iam.gserviceaccount.com"
+  };
+  const encoded = Buffer.from(JSON.stringify(serviceAccount)).toString("base64");
+
+  assert.deepEqual(parseServiceAccountBase64(encoded), serviceAccount);
+  assert.deepEqual(parseServiceAccountBase64(`${encoded.slice(0, 12)}\n${encoded.slice(12)}`), serviceAccount);
+  assert.throws(() => parseServiceAccountBase64("not base64!"), {
+    code: "FIREBASE_SERVICE_ACCOUNT_BASE64_INVALID"
+  });
+  assert.throws(() => parseServiceAccountBase64(Buffer.from("not JSON").toString("base64")), {
+    code: "FIREBASE_SERVICE_ACCOUNT_JSON_INVALID"
+  });
 });
 
 test("relative Firebase service account paths do not depend on process.cwd()", () => {

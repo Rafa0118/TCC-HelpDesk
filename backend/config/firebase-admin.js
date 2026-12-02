@@ -48,6 +48,33 @@ function resolveServiceAccountPath(configuredPath, backendDirectory = path.resol
   return path.resolve(backendDirectory, "..", configuredPath);
 }
 
+function parseServiceAccountBase64(encoded) {
+  const normalized = typeof encoded === "string" ? encoded.replace(/\s+/g, "") : "";
+  const invalidError = new Error("The Firebase service account Base64 value is invalid.");
+  invalidError.code = "FIREBASE_SERVICE_ACCOUNT_BASE64_INVALID";
+
+  if (!normalized ||
+      !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized) ||
+      normalized.length % 4 === 1 ||
+      (normalized.includes("=") && normalized.length % 4 !== 0)) {
+    throw invalidError;
+  }
+
+  const contents = Buffer.from(normalized, "base64");
+  if (contents.toString("base64").replace(/=+$/, "") !== normalized.replace(/=+$/, "")) {
+    throw invalidError;
+  }
+
+  try {
+    return JSON.parse(contents.toString("utf8"));
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      error.code = "FIREBASE_SERVICE_ACCOUNT_JSON_INVALID";
+    }
+    throw error;
+  }
+}
+
 function initializeFirebaseAdmin(expectedProjectId = process.env.FIREBASE_PROJECT_ID) {
   const apps = getApps();
   if (apps.length) {
@@ -61,13 +88,23 @@ function initializeFirebaseAdmin(expectedProjectId = process.env.FIREBASE_PROJEC
     return getAuth(app);
   }
 
-  const keyPath = resolveServiceAccountPath(process.env.FIREBASE_SERVICE_ACCOUNT_PATH);
-
   let credential;
   let projectId = expectedProjectId;
-  if (process.env.K_SERVICE) {
+  const encodedServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
+  if (encodedServiceAccount) {
+    const serviceAccount = parseServiceAccountBase64(encodedServiceAccount);
+    assertFirebaseProject(serviceAccount, expectedProjectId);
+    projectId = projectId || serviceAccount.project_id;
+    credential = cert(serviceAccount);
+  } else if (process.env.K_SERVICE) {
     credential = applicationDefault();
-  } else if (fs.existsSync(keyPath)) {
+  } else if (process.env.NODE_ENV !== "production") {
+    const keyPath = resolveServiceAccountPath(process.env.FIREBASE_SERVICE_ACCOUNT_PATH);
+    if (!fs.existsSync(keyPath)) {
+      const error = new Error("The configured Firebase service account file does not exist.");
+      error.code = "FIREBASE_SERVICE_ACCOUNT_NOT_FOUND";
+      throw error;
+    }
     let serviceAccount;
     try {
       const contents = fs.readFileSync(keyPath, "utf8").replace(/^\uFEFF/, "");
@@ -82,7 +119,7 @@ function initializeFirebaseAdmin(expectedProjectId = process.env.FIREBASE_PROJEC
     projectId = projectId || serviceAccount.project_id;
     credential = cert(serviceAccount);
   } else {
-    const error = new Error("The configured Firebase service account file does not exist.");
+    const error = new Error("Firebase Admin credentials are not configured.");
     error.code = "FIREBASE_SERVICE_ACCOUNT_NOT_FOUND";
     throw error;
   }
@@ -91,4 +128,9 @@ function initializeFirebaseAdmin(expectedProjectId = process.env.FIREBASE_PROJEC
   return getAuth(app);
 }
 
-module.exports = { initializeFirebaseAdmin, assertFirebaseProject, resolveServiceAccountPath };
+module.exports = {
+  initializeFirebaseAdmin,
+  assertFirebaseProject,
+  resolveServiceAccountPath,
+  parseServiceAccountBase64
+};
