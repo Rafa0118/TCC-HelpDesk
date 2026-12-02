@@ -6,6 +6,8 @@ const { test } = require("node:test");
 
 const sourcePath = path.resolve(__dirname, "../../js/core/firebase.js");
 const source = fs.readFileSync(sourcePath, "utf8");
+const apiConfigPath = path.resolve(__dirname, "../../js/core/api-config.js");
+const apiConfigSource = fs.readFileSync(apiConfigPath, "utf8");
 
 test("admin reset client preserves the source and retry details of HTTP 429", async () => {
   const app = {
@@ -47,13 +49,15 @@ test("admin reset client preserves the source and retry details of HTTP 429", as
     };
   };
 
-  vm.runInNewContext(source, {
+  const context = {
     firebase,
     fetch,
     window,
     localStorage: { setItem() {} },
     console
-  }, { filename: sourcePath });
+  };
+  vm.runInNewContext(apiConfigSource, context, { filename: apiConfigPath });
+  vm.runInNewContext(source, context, { filename: sourcePath });
 
   await assert.rejects(
     window.FirebaseDB.sendManagedUserPasswordReset("professor-uid"),

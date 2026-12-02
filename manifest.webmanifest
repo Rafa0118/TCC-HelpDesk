@@ -1,0 +1,32 @@
+{
+  "id": "/login.html",
+  "name": "iHelpy - Help Desk Escolar",
+  "short_name": "iHelpy",
+  "description": "Sistema de gerenciamento de chamados e suporte técnico escolar.",
+  "start_url": "/login.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0ea5ff",
+  "background_color": "#f4f7ff",
+  "icons": [
+    {
+      "src": "/img/192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

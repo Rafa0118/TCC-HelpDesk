@@ -65,7 +65,9 @@ function initializeFirebaseAdmin(expectedProjectId = process.env.FIREBASE_PROJEC
 
   let credential;
   let projectId = expectedProjectId;
-  if (fs.existsSync(keyPath)) {
+  if (process.env.K_SERVICE) {
+    credential = applicationDefault();
+  } else if (fs.existsSync(keyPath)) {
     let serviceAccount;
     try {
       const contents = fs.readFileSync(keyPath, "utf8").replace(/^\uFEFF/, "");
@@ -79,8 +81,6 @@ function initializeFirebaseAdmin(expectedProjectId = process.env.FIREBASE_PROJEC
     assertFirebaseProject(serviceAccount, expectedProjectId);
     projectId = projectId || serviceAccount.project_id;
     credential = cert(serviceAccount);
-  } else if (process.env.K_SERVICE) {
-    credential = applicationDefault();
   } else {
     const error = new Error("The configured Firebase service account file does not exist.");
     error.code = "FIREBASE_SERVICE_ACCOUNT_NOT_FOUND";

@@ -2,17 +2,6 @@ const TicketPhotoApi = (() => {
   const MAX_FILE_SIZE = 5 * 1024 * 1024;
   const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-  function getBaseUrl() {
-    const configured = window.HELPDESK_API_BASE_URL;
-    if (typeof configured === "string" && configured.trim()) {
-      return configured.replace(/\/+$/, "");
-    }
-    if (["localhost", "127.0.0.1", ""].includes(window.location.hostname)) {
-      return "http://localhost:3000";
-    }
-    return window.location.origin;
-  }
-
   async function request(path, options = {}) {
     const auth = window.FirebaseDB?.auth;
     const user = auth?.currentUser || await new Promise((resolve) => {
@@ -30,7 +19,7 @@ const TicketPhotoApi = (() => {
     const token = await user.getIdToken();
     let response;
     try {
-      response = await fetch(`${getBaseUrl()}/api/storage${path}`, {
+      response = await fetch(`${window.HelpdeskApiConfig.getBaseUrl()}/storage${path}`, {
         ...options,
         headers: {
           Authorization: `Bearer ${token}`,

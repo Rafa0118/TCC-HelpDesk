@@ -23,7 +23,7 @@ function readConfig(env = process.env) {
     throw new Error(`Missing required environment variables: ${missing.join(", ")}.`);
   }
 
-  const port = Number(env.PORT || 3000);
+  const port = Number(env.PORT || 8080);
   const smtpValues = [env.SMTP_HOST, env.SMTP_USER, env.SMTP_PASS, env.EMAIL_FROM];
   const smtpConfigured = smtpValues.every(Boolean);
   const smtpPartiallyConfigured = smtpValues.some(Boolean) && !smtpConfigured;
@@ -440,7 +440,7 @@ async function start() {
 
     stage = "listen";
     const server = await new Promise((resolve, reject) => {
-      const server = app.listen(config.port, () => resolve(server));
+      const server = app.listen(config.port, "0.0.0.0", () => resolve(server));
       server.once("error", reject);
     });
     if (config.smtpConfigured && config.smtpPortValid) {

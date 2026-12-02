@@ -187,6 +187,16 @@ test("configuration parses frontend origins and Firebase continuation URL", () =
   ]);
 });
 
+test("configuration defaults to Cloud Run's port when PORT is unset", () => {
+  const config = readConfig({
+    FIREBASE_PROJECT_ID: "helpdesktcc10",
+    FRONTEND_URL: "https://ihelpy.web.app",
+    CONTINUE_URL: "https://ihelpy.web.app/login.html"
+  });
+
+  assert.equal(config.port, 8080);
+});
+
 test("configuration reports missing environment variables clearly", () => {
   assert.throws(
     () => readConfig({}),

@@ -1,4 +1,42 @@
 {
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "backend/**",
+      "tests/**",
+      "tools/**",
+      "**/*.md",
+      "firestore.rules",
+      "storage.rules",
+      "**/.env",
+      "**/.env.*",
+      "**/*.env",
+      "**/serviceAccountKey*.json",
+      "**/*credential*",
+      "**/*private*key*",
+      "**/*.pem",
+      "**/*.key",
+      "**/*.p12",
+      "**/*.pfx",
+      "**/*.jks",
+      "**/*.crt",
+      "**/*.log",
+      "**/logs/**",
+      "**/tmp/**"
+    ],
+    "rewrites": [
+      {
+        "source": "/api/**",
+        "run": {
+          "serviceId": "ihelpy-backend",
+          "region": "southamerica-east1"
+        }
+      }
+    ]
+  },
   "firestore": {
     "rules": "firestore.rules"
   },

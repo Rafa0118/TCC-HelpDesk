@@ -568,22 +568,13 @@ const FirebaseDB = (() => {
     });
   }
 
-  function getApiBaseUrl() {
-    const configuredBaseUrl = window.HELPDESK_API_BASE_URL;
-    return (typeof configuredBaseUrl === 'string' && configuredBaseUrl.trim()
-      ? configuredBaseUrl
-      : (['localhost', '127.0.0.1', ''].includes(window.location.hostname)
-        ? 'http://localhost:3000'
-        : window.location.origin)).replace(/\/+$/, '');
-  }
-
   async function requestAdminUserEndpoint(uid, path, method) {
     const user = auth.currentUser;
     if (!user) throw new Error('Sua sessão expirou. Entre novamente.');
     const token = await user.getIdToken();
     let response;
     try {
-      response = await fetch(`${getApiBaseUrl()}/api/admin/users/${encodeURIComponent(uid)}${path}`, {
+      response = await fetch(`${window.HelpdeskApiConfig.getBaseUrl()}/admin/users/${encodeURIComponent(uid)}${path}`, {
         method,
         headers: { Authorization: `Bearer ${token}` }
       });

@@ -11,6 +11,9 @@ helpium/
 ├── login.html            Login page (private system entry)
 ├── cadastro.html         Account-provisioning information page
 ├── home.html             Redirect/welcome page after login
+├── manifest.webmanifest  Install metadata for the iHelpy PWA
+├── service-worker.js     Versioned static shell cache and offline navigation
+├── offline.html          Connection-required fallback screen
 ├── dashboard/            Authenticated app pages
 │   ├── direcao.html
 │   ├── professor.html
@@ -26,7 +29,8 @@ helpium/
 │   │   ├── responsive.css
 │   │   ├── mobile.css          Camada mobile-first (<=1024px): header, bottom nav, cards, sheets
 │   │   ├── mobile-public.css   Mobile de login/home
-│   │   └── dark-mode.css
+│   │   ├── dark-mode.css
+│   │   └── pwa.css             PWA install, update, and offline UI
 │   ├── pages/            Page-specific styles
 │   │   ├── direcao.css
 │   │   ├── professor.css
@@ -37,9 +41,11 @@ helpium/
 ├── js/
 │   ├── core/             Independent utility modules
 │   │   ├── auth.js       Firebase session validation, logout, requireAuth
+│   │   ├── api-config.js Central backend URL for local and hosted API calls
 │   │   ├── firebase.js   Firebase Auth and Firestore operations
 │   │   ├── tickets.js    Firestore-backed ticket repository
 │   │   ├── photo-api.js  Authenticated backend photo requests
+│   │   ├── pwa.js        Install controls, connectivity status, and safe updates
 │   │   ├── ticket-config.js Ticket statuses, categories and priorities
 │   │   ├── ticket-metrics.js Ticket reporting helpers
 │   │   ├── notifications.js In-memory notification UI state
@@ -100,6 +106,8 @@ PageName.init();
 - Password recovery uses the existing Firebase flow. The login links to `recuperar-senha.html`; direction-triggered resets must use the authenticated `POST /api/admin/users/:uid/password-reset` endpoint, which generates the link on the backend and reports SMTP failures instead of claiming delivery.
 - `localStorage` is limited to UI preferences and profile photos. Authentication state belongs to Firebase Auth; tickets, users, and resources belong in Firestore. Notifications are currently in-memory UI state and must not be populated with fabricated examples.
 - `firestore.rules` must be deployed to the configured Firebase project. `storage.rules` does not control ticket photos stored in Supabase Storage.
+- The service worker caches only static same-origin assets and approved web-font files. Never add `/api/**`, authenticated responses, ticket data, or signed photo URLs to its cache. Navigation documents use the network and fall back to `offline.html`; private operations remain online-only.
+- Increment the service-worker cache version when changing precached assets. A waiting worker is activated only after the user chooses to update, and dirty/submitting forms defer the page reload.
 
 ### Running Validation
 ```bash
