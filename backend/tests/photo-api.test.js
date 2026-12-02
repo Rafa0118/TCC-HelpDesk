@@ -6,6 +6,8 @@ const { test } = require("node:test");
 
 const sourcePath = path.join(__dirname, "..", "..", "js", "core", "photo-api.js");
 const source = fs.readFileSync(sourcePath, "utf8");
+const apiConfigPath = path.join(__dirname, "..", "..", "js", "core", "api-config.js");
+const apiConfigSource = fs.readFileSync(apiConfigPath, "utf8");
 
 function loadApi(fetch) {
   const window = {
@@ -20,7 +22,9 @@ function loadApi(fetch) {
       }
     }
   };
-  vm.runInNewContext(source, { window, fetch }, { filename: sourcePath });
+  const context = { window, fetch };
+  vm.runInNewContext(apiConfigSource, context, { filename: apiConfigPath });
+  vm.runInNewContext(source, context, { filename: sourcePath });
   return window.TicketPhotoApi;
 }
 

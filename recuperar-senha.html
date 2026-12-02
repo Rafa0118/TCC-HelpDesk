@@ -3,6 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0ea5ff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="iHelpy" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <title>iHelpy | Redefinir senha</title>
     <meta
       name="description"
@@ -15,6 +20,10 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/legacy/styles.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="img/192.png" />
+    <link rel="stylesheet" href="css/shared/pwa.css" />
+    <script src="js/core/pwa.js" defer></script>
   </head>
   <body class="login-page">
     <div class="login-shell">
@@ -62,6 +71,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+    <script src="js/core/api-config.js"></script>
     <script src="js/core/firebase.js"></script>
     <script src="js/core/password-reset-api.js"></script>
     <script src="js/pages/password-reset.js"></script>
